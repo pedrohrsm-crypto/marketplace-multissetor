@@ -1,0 +1,52 @@
+// Templates de e-mail transacional. Cada template declara o tipo dos seus dados;
+// `enviarEmail` só aceita um nome daqui com os dados certos (framework 05 §6).
+// Frentes seguintes acrescentam templates neste mapa.
+
+export type EmailRenderizado = { assunto: string; html: string; texto: string };
+
+/** Escapa texto para HTML. Todo dado variável passa por aqui antes de entrar no HTML. */
+export function escaparHtml(valor: string): string {
+  return valor
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function envelope(titulo: string, paragrafos: string[]): string {
+  const corpo = paragrafos.map((p) => `<p>${escaparHtml(p)}</p>`).join('\n');
+  return [
+    '<!doctype html>',
+    '<html lang="pt-BR"><head><meta charset="utf-8">',
+    `<title>${escaparHtml(titulo)}</title></head>`,
+    `<body><h1>${escaparHtml(titulo)}</h1>`,
+    corpo,
+    '<p><small>Mensagem de demonstração do Marketplace Multissetor. Nenhum e-mail real foi enviado.</small></p>',
+    '</body></html>',
+  ].join('\n');
+}
+
+function renderizar(assunto: string, paragrafos: string[]): EmailRenderizado {
+  return {
+    assunto,
+    html: envelope(assunto, paragrafos),
+    texto: [...paragrafos, '', 'Mensagem de demonstração. Nenhum e-mail real foi enviado.'].join('\n'),
+  };
+}
+
+export const templatesEmail = {
+  boas_vindas: (dados: { nome: string; papel: string }) =>
+    renderizar(`Boas-vindas, ${dados.nome}`, [
+      `Olá, ${dados.nome}! Seu perfil de demonstração (${dados.papel}) está pronto.`,
+      'Use a página Entrar para trocar de perfil a qualquer momento.',
+    ]),
+  anuncio_recebido: (dados: { nome: string; titulo: string }) =>
+    renderizar(`Anúncio recebido: ${dados.titulo}`, [
+      `Olá, ${dados.nome}. Recebemos o anúncio "${dados.titulo}".`,
+      'Ele fica pendente até a aprovação do administrador.',
+    ]),
+} satisfies Record<string, (dados: never) => EmailRenderizado>;
+
+export type NomeTemplate = keyof typeof templatesEmail;
+export type DadosTemplate<T extends NomeTemplate> = Parameters<(typeof templatesEmail)[T]>[0];

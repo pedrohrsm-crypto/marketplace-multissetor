@@ -1,0 +1,51 @@
+import Link from 'next/link';
+import { sair } from '@/app/acoes-sessao';
+import { listarSetores } from '@/lib/db/consultas.ts';
+import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
+import { rotuloPapel } from '@/lib/formato.ts';
+import { obterSessao } from '@/lib/sessao/index.ts';
+
+export async function Cabecalho() {
+  const sessao = await obterSessao();
+  const setores = listarSetores(await bancoDaRequisicao());
+
+  return (
+    <header className="cabecalho">
+      <div className="cabecalho__interno">
+        <Link href="/" className="marca">
+          Marketplace Multissetor
+        </Link>
+        <nav aria-label="Setores">
+          <ul className="navegacao">
+            {setores.map((setor) => (
+              <li key={setor.slug}>
+                <Link href={`/#${setor.slug}`}>{setor.nome}</Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="perfil" data-testid="perfil-ativo">
+          {sessao ? (
+            <>
+              <span>
+                <span className="suave">Perfil: </span>
+                <strong>{sessao.usuario.nome}</strong>{' '}
+                <span className="etiqueta">{rotuloPapel(sessao.usuario.papel)}</span>
+              </span>
+              <Link href="/entrar">Trocar perfil</Link>
+              <form action={sair}>
+                <button type="submit" className="botao botao--secundario">
+                  Sair
+                </button>
+              </form>
+            </>
+          ) : (
+            <Link href="/entrar" className="botao">
+              Entrar
+            </Link>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
