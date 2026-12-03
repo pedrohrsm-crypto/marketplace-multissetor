@@ -15,6 +15,8 @@ export type PedidoParaCobranca = {
   valorCentavos: number;
   emailCliente: string;
   expiraEm: string | null;
+  /** Uma por tentativa de cobrança: protege o reenvio da MESMA requisição, não bloqueia "pagar de novo". */
+  chaveIdempotencia: string;
 };
 
 export type Cobranca = {

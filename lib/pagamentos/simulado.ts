@@ -63,6 +63,17 @@ export function decidirCobrancaSimulada(
   return true;
 }
 
+/**
+ * Desfaz a decisão quando o aviso não foi processado (ex.: banco ocupado): no simulado não há
+ * provedor para reenviar, então a cobrança volta a pendente e o cliente decide de novo.
+ */
+export function reabrirCobrancaSimulada(db: Banco, id: string): void {
+  const resultado = db
+    .prepare("UPDATE cobrancas_simuladas SET status = 'pendente', decidido_em = NULL WHERE id = ? AND status <> 'pendente'")
+    .run(id);
+  exigirMudancas(resultado, 1, `reabrir cobrança simulada ${id}`);
+}
+
 export function criarProvedorSimulado(db: Banco): ProvedorPagamento {
   return {
     nome: 'simulado',

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { decidirPagamentoSimulado } from '@/app/checkout/acoes';
 import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
-import { obterPedido } from '@/lib/dominio/pedidos.ts';
+import { aceitaPagamento, obterPedido } from '@/lib/dominio/pedidos.ts';
 import { formatarCentavos } from '@/lib/formato.ts';
 import { modoPagamentos } from '@/lib/pagamentos/index.ts';
 import { obterCobrancaSimulada } from '@/lib/pagamentos/simulado.ts';
@@ -47,7 +47,7 @@ export default async function PaginaPagamentoSimulado({ params }: PageProps<'/pa
   const pedido = cobranca ? obterPedido(db, cobranca.pedidoId) : null;
   if (!cobranca || !pedido || pedido.clienteId !== sessao.usuario.id) notFound();
 
-  const pendente = cobranca.status === 'pendente' && pedido.status === 'aguardando_pagamento';
+  const pendente = cobranca.status === 'pendente' && aceitaPagamento(pedido);
   const copiaECola = `PIX-SIMULADO-${cobranca.id.slice(4, 12).toUpperCase()}-${cobranca.valorCentavos}`;
 
   return (
@@ -105,7 +105,11 @@ export default async function PaginaPagamentoSimulado({ params }: PageProps<'/pa
             </div>
           ) : (
             <p role="status">
-              Esta cobrança já foi {cobranca.status === 'aprovado' ? 'aprovada' : cobranca.status === 'recusado' ? 'recusada' : 'encerrada'}.{' '}
+              {cobranca.status === 'aprovado'
+                ? 'Esta cobrança já foi aprovada.'
+                : cobranca.status === 'recusado'
+                  ? 'Esta cobrança já foi recusada.'
+                  : 'Este pedido não aceita mais pagamento.'}{' '}
               <Link href={`/pedidos?pedido=${pedido.id}`}>Ver meus pedidos</Link>
             </p>
           )}

@@ -8,8 +8,12 @@ import type { Cobranca, PagamentoConsultado, PedidoParaCobranca, ProvedorPagamen
 
 export const URL_API_PADRAO = 'https://api.mercadopago.com';
 
+/** Vencimento mínimo do Pix aceito pelo provedor (doc: de 30 min a 30 dias), com folga de 1 min. */
+export const VENCIMENTO_MINIMO_PIX_MS = 31 * 60 * 1000;
+
 export type OpcoesMercadoPago = {
   accessToken: string;
+  agora?: () => Date;
   /** URL pública do app (retorno do checkout e `notification_url`). */
   appUrl: string;
   fetch?: typeof fetch;
@@ -81,10 +85,16 @@ export function criarProvedorMercadoPago(opcoes: OpcoesMercadoPago): ProvedorPag
       payer: { email: pedido.emailCliente },
       external_reference: String(pedido.id),
     };
-    if (pedido.expiraEm) corpo.date_of_expiration = pedido.expiraEm;
+    if (pedido.expiraEm) {
+      // O Pix vence junto com o pedido: o provedor não aceita pagamento depois do nosso prazo.
+      const restante = Date.parse(pedido.expiraEm) - (opcoes.agora?.() ?? new Date()).getTime();
+      if (restante < VENCIMENTO_MINIMO_PIX_MS) {
+        throw new Error(`Pix do pedido ${pedido.id}: faltam menos de 31 min do prazo; faça um pedido novo.`);
+      }
+      corpo.date_of_expiration = pedido.expiraEm;
+    }
     if (urlNotificacao) corpo.notification_url = urlNotificacao;
-    // Uma cobrança Pix por pedido: repetir a chamada devolve o mesmo pagamento, sem duplicar.
-    const resposta = await chamar('POST', '/v1/payments', corpo, `pedido-${pedido.id}-pix`);
+    const resposta = await chamar('POST', '/v1/payments', corpo, pedido.chaveIdempotencia);
     if (!resposta.ok) throw new Error(`Criar Pix do pedido ${pedido.id}: HTTP ${resposta.status}.`);
     const dados = objeto(await resposta.json(), 'Criar Pix');
     const interacao = objeto(dados.point_of_interaction, 'Criar Pix (point_of_interaction)');
@@ -103,8 +113,13 @@ export function criarProvedorMercadoPago(opcoes: OpcoesMercadoPago): ProvedorPag
       payment_methods: { excluded_payment_types: [{ id: 'ticket' }, { id: 'bank_transfer' }] },
     };
     if (appUrl.startsWith('https://')) corpo.auto_return = 'approved';
+    if (pedido.expiraEm) {
+      // O checkout hospedado deixa de aceitar pagamento quando o pedido vence.
+      corpo.expires = true;
+      corpo.expiration_date_to = pedido.expiraEm;
+    }
     if (urlNotificacao) corpo.notification_url = urlNotificacao;
-    const resposta = await chamar('POST', '/checkout/preferences', corpo, `pedido-${pedido.id}-cartao`);
+    const resposta = await chamar('POST', '/checkout/preferences', corpo, pedido.chaveIdempotencia);
     if (!resposta.ok) throw new Error(`Criar preferência do pedido ${pedido.id}: HTTP ${resposta.status}.`);
     const dados = objeto(await resposta.json(), 'Criar preferência');
     return {

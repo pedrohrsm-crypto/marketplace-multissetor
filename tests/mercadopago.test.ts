@@ -23,7 +23,9 @@ function fetchFalso(rotas: Record<string, (init: RequestInit) => Response>) {
 }
 
 const TOKEN = 'TEST-token-ficticio';
-const PEDIDO = { id: 7, titulo: 'Marmita', valorCentavos: 2890, emailCliente: 'elisa@exemplo.test', expiraEm: '2026-12-03T12:30:00.000Z' };
+const AGORA = new Date('2026-12-03T12:00:00.000Z');
+const agora = () => AGORA;
+const PEDIDO = { id: 7, titulo: 'Marmita', valorCentavos: 2890, emailCliente: 'elisa@exemplo.test', expiraEm: '2026-12-03T13:00:00.000Z', chaveIdempotencia: 'pedido-7-pix-tentativa-1' };
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -33,13 +35,13 @@ describe('provedor sandbox (fetch falso)', () => {
       'POST /v1/payments': () =>
         Response.json({ id: 5466310457, status: 'pending', point_of_interaction: { transaction_data: { qr_code: '000201', ticket_url: 'https://sandbox.exemplo.test/ticket/1' } } }),
     });
-    const provedor = criarProvedorMercadoPago({ accessToken: TOKEN, appUrl: 'https://demo.exemplo.test', fetch: falso });
+    const provedor = criarProvedorMercadoPago({ accessToken: TOKEN, appUrl: 'https://demo.exemplo.test', fetch: falso, agora });
     const cobranca = await provedor.criarCobranca(PEDIDO, 'pix');
     expect(cobranca).toEqual({ id: '5466310457', redirecionarPara: 'https://sandbox.exemplo.test/ticket/1' });
     const [chamada] = chamadas;
     expect(chamada?.url).toBe('https://api.mercadopago.com/v1/payments');
     const cabecalhos = chamada?.init.headers as Record<string, string>;
-    expect(cabecalhos['X-Idempotency-Key']).toBe('pedido-7-pix');
+    expect(cabecalhos['X-Idempotency-Key']).toBe('pedido-7-pix-tentativa-1');
     expect(cabecalhos.Authorization).toBe(`Bearer ${TOKEN}`);
     expect(JSON.parse(String(chamada?.init.body))).toEqual({
       transaction_amount: 28.9,
@@ -47,7 +49,7 @@ describe('provedor sandbox (fetch falso)', () => {
       payment_method_id: 'pix',
       payer: { email: 'elisa@exemplo.test' },
       external_reference: '7',
-      date_of_expiration: '2026-12-03T12:30:00.000Z',
+      date_of_expiration: '2026-12-03T13:00:00.000Z',
       notification_url: 'https://demo.exemplo.test/api/webhooks/pagamentos',
     });
   });
@@ -57,7 +59,7 @@ describe('provedor sandbox (fetch falso)', () => {
       'POST /checkout/preferences': () =>
         Response.json({ id: 'pref-1', init_point: 'https://prod.exemplo.test/x', sandbox_init_point: 'https://sandbox.exemplo.test/x' }),
     });
-    const provedor = criarProvedorMercadoPago({ accessToken: TOKEN, appUrl: 'http://localhost:3000', fetch: falso });
+    const provedor = criarProvedorMercadoPago({ accessToken: TOKEN, appUrl: 'http://localhost:3000', fetch: falso, agora });
     const cobranca = await provedor.criarCobranca(PEDIDO, 'cartao');
     expect(cobranca.redirecionarPara).toBe('https://sandbox.exemplo.test/x');
     const corpo = JSON.parse(String(chamadas[0]?.init.body));
@@ -69,11 +71,20 @@ describe('provedor sandbox (fetch falso)', () => {
     // Em http (localhost) não há aviso nem retorno automático: o provedor só aceita https.
     expect(corpo.notification_url).toBeUndefined();
     expect(corpo.auto_return).toBeUndefined();
+    // O checkout hospedado vence junto com o pedido.
+    expect(corpo).toMatchObject({ expires: true, expiration_date_to: '2026-12-03T13:00:00.000Z' });
+  });
+
+  it('Pix com menos de 31 min de prazo não é emitido (o provedor exige no mínimo 30 min)', async () => {
+    const { falso, chamadas } = fetchFalso({});
+    const provedor = criarProvedorMercadoPago({ accessToken: TOKEN, appUrl: 'https://demo.exemplo.test', fetch: falso, agora });
+    await expect(provedor.criarCobranca({ ...PEDIDO, expiraEm: '2026-12-03T12:30:00.000Z' }, 'pix')).rejects.toThrow(/31 min/);
+    expect(chamadas).toHaveLength(0);
   });
 
   it('erro HTTP na criação lança (o checkout mostra erro, não segue com URL vazia)', async () => {
     const { falso } = fetchFalso({ 'POST /v1/payments': () => new Response('{}', { status: 400 }) });
-    const provedor = criarProvedorMercadoPago({ accessToken: TOKEN, appUrl: 'https://demo.exemplo.test', fetch: falso });
+    const provedor = criarProvedorMercadoPago({ accessToken: TOKEN, appUrl: 'https://demo.exemplo.test', fetch: falso, agora });
     await expect(provedor.criarCobranca(PEDIDO, 'pix')).rejects.toThrow(/HTTP 400/);
   });
 
@@ -81,7 +92,7 @@ describe('provedor sandbox (fetch falso)', () => {
     const { falso, chamadas } = fetchFalso({
       'GET /v1/payments/123': () => Response.json({ id: 123, status: 'approved', external_reference: '7', transaction_amount: 28.9, currency_id: 'BRL' }),
     });
-    const provedor = criarProvedorMercadoPago({ accessToken: TOKEN, appUrl: 'https://demo.exemplo.test', fetch: falso });
+    const provedor = criarProvedorMercadoPago({ accessToken: TOKEN, appUrl: 'https://demo.exemplo.test', fetch: falso, agora });
     expect(await provedor.consultarPagamento('123')).toEqual({ id: '123', status: 'aprovado', pedidoId: 7, valorCentavos: 2890 });
     expect(await provedor.consultarPagamento('999')).toBeNull();
     expect(await provedor.consultarPagamento('../users/me')).toBeNull();
@@ -101,7 +112,7 @@ describe('provedor sandbox (fetch falso)', () => {
     const { falso, chamadas } = fetchFalso({
       'GET /v1/payments/555': () => Response.json({ id: 555, status: statusNaFonte, external_reference: String(pedido.id), transaction_amount: 28.9, currency_id: 'BRL' }),
     });
-    const provedor = criarProvedorMercadoPago({ accessToken: TOKEN, appUrl: 'https://demo.exemplo.test', fetch: falso });
+    const provedor = criarProvedorMercadoPago({ accessToken: TOKEN, appUrl: 'https://demo.exemplo.test', fetch: falso, agora });
     const segredo = 'segredo-do-painel-de-teste-0123';
     const avisar = (eventoId: string) => {
       const ts = String(Math.floor(Date.now() / 1000));

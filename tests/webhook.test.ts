@@ -16,7 +16,7 @@ async function cenario(decisao: 'aprovado' | 'recusado' | null = 'aprovado') {
   const pedido = criarPedido(base.db, { anuncioId: base.marmita, clienteId: base.elisa, metodo: 'pix' }, AGORA);
   const provedor = criarProvedorSimulado(base.db);
   const cobranca = await provedor.criarCobranca(
-    { id: pedido.id, titulo: pedido.anuncioTitulo, valorCentavos: pedido.subtotalCentavos, emailCliente: 'elisa@exemplo.test', expiraEm: pedido.expiraEm },
+    { id: pedido.id, titulo: pedido.anuncioTitulo, valorCentavos: pedido.subtotalCentavos, emailCliente: 'elisa@exemplo.test', expiraEm: pedido.expiraEm, chaveIdempotencia: 'k' },
     'pix',
   );
   if (decisao) decidirCobrancaSimulada(base.db, cobranca.id, decisao, AGORA);
@@ -136,7 +136,7 @@ describe('POST /api/webhooks/pagamentos (tratarWebhook)', () => {
     const { db, provedor, cobranca } = await cenario('aprovado');
     expect((await tratarWebhook(aviso(cobranca.id), deps(db, provedor))).status).toBe(200);
     const segundo = await tratarWebhook(aviso(cobranca.id), deps(db, provedor));
-    expect(await segundo.json()).toEqual({ desfecho: 'pedido_nao_aguarda' });
+    expect(await segundo.json()).toEqual({ desfecho: 'ja_pago' });
     expect(eventos(db)).toBe(2);
     expect(emailsDePedido(db)).toBe(2);
     expect(contar(db, 'SELECT count(*) AS n FROM pagamentos')).toBe(1);
@@ -202,5 +202,48 @@ describe('POST /api/webhooks/pagamentos (tratarWebhook)', () => {
       body: JSON.stringify({ id: 'ev', type: 'payment', data: { id: 'sim_outro' } }),
     });
     expect((await tratarWebhook(outro, deps(db, provedor))).status).toBe(400);
+  });
+
+  it('pagamento que a fonte ainda não conhece → 404 sem registrar; o reenvio processa', async () => {
+    const { db, pedido, provedor, cobranca } = await cenario('aprovado');
+    let conhece = false;
+    const atrasado: ProvedorPagamento = {
+      ...provedor,
+      nome: 'simulado',
+      consultarPagamento: async (id) => (conhece ? provedor.consultarPagamento(id) : null),
+    };
+    const primeiro = aviso(cobranca.id);
+    const reenvio = primeiro.clone();
+    expect((await tratarWebhook(primeiro, deps(db, atrasado))).status).toBe(404);
+    expect(eventos(db)).toBe(0);
+    conhece = true;
+    expect((await tratarWebhook(reenvio, deps(db, atrasado))).status).toBe(200);
+    expect(obterPedido(db, pedido.id)?.status).toBe('pago');
+  });
+
+  it('pagamento aprovado de pedido cancelado: grava o pagamento, não reabre o pedido', async () => {
+    const { db, pedido, provedor, cobranca } = await cenario('aprovado');
+    db.prepare("UPDATE pedidos SET status = 'cancelado' WHERE id = ?").run(pedido.id);
+    const erro = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const resposta = await tratarWebhook(aviso(cobranca.id), deps(db, provedor));
+    erro.mockRestore();
+    expect(await resposta.json()).toEqual({ desfecho: 'pedido_encerrado' });
+    expect(obterPedido(db, pedido.id)?.status).toBe('cancelado');
+    expect(db.prepare('SELECT status FROM pagamentos').get()?.status).toBe('aprovado');
+    expect(emailsDePedido(db)).toBe(0);
+  });
+
+  it('pagamento já ligado a outro pedido → 200 "pedido_divergente", sem 500 em laço', async () => {
+    const base = await cenario('aprovado');
+    const outro = criarPedido(base.db, { anuncioId: base.marmita, clienteId: base.elisa, metodo: 'pix' }, AGORA);
+    base.db
+      .prepare("INSERT INTO pagamentos (pedido_id, provedor, provedor_pagamento_id, status, valor_centavos) VALUES (?, 'simulado', ?, 'pendente', 2890)")
+      .run(outro.id, base.cobranca.id);
+    const erro = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const resposta = await tratarWebhook(aviso(base.cobranca.id), deps(base.db, base.provedor));
+    erro.mockRestore();
+    expect(resposta.status).toBe(200);
+    expect(await resposta.json()).toEqual({ desfecho: 'pedido_divergente' });
+    expect(obterPedido(base.db, base.pedido.id)?.status).toBe('aguardando_pagamento');
   });
 });

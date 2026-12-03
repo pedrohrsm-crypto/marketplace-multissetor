@@ -84,6 +84,18 @@ test.describe('checkout no modo simulado', () => {
     await expect(page.getByTestId(`pedido-${pedido}`).getByTestId('status-pedido')).toHaveText('Cancelado');
   });
 
+  test('aba antiga do pagamento simulado não aprova pedido cancelado', async ({ page }) => {
+    await entrarComo(page, 'Fábio Cliente');
+    const pedido = await comprar(page, 'Aula particular de violão', 'Pix', 1);
+    const urlPagamento = page.url();
+    await page.goto('/pedidos');
+    await page.getByTestId(`pedido-${pedido}`).getByRole('button', { name: 'Cancelar pedido' }).click();
+    await expect(page.getByTestId(`pedido-${pedido}`).getByTestId('status-pedido')).toHaveText('Cancelado');
+    await page.goto(urlPagamento);
+    await expect(page.getByText('Este pedido não aceita mais pagamento.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Aprovar pagamento' })).toHaveCount(0);
+  });
+
   test('sem sessão o checkout manda para /entrar; anunciante recebe 403', async ({ page }) => {
     const id = idDoAnuncio('Marmita de frango com legumes');
     await page.goto(`/checkout/${id}`);

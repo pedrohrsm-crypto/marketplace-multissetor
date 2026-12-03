@@ -13,11 +13,25 @@ import {
 } from '@/lib/dominio/pedidos.ts';
 import { cobrarPedido } from '@/lib/pagamentos/cobranca.ts';
 import { obterProvedor, segredoWebhook, urlDoApp } from '@/lib/pagamentos/index.ts';
-import { decidirCobrancaSimulada, obterCobrancaSimulada } from '@/lib/pagamentos/simulado.ts';
+import { decidirCobrancaSimulada, obterCobrancaSimulada, reabrirCobrancaSimulada } from '@/lib/pagamentos/simulado.ts';
 import { assinarWebhook } from '@/lib/pagamentos/assinatura.ts';
 import { montarAvisoSimulado, tratarWebhook } from '@/lib/pagamentos/webhook.ts';
-import { obterPedido } from '@/lib/dominio/pedidos.ts';
+import { obterPedido, type Pedido } from '@/lib/dominio/pedidos.ts';
+import type { ProvedorPagamento } from '@/lib/pagamentos/tipos.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
+
+/**
+ * Cria a cobrança no provedor. Se o provedor falhar, o pedido continua em /pedidos (pagar de novo
+ * ou cancelar) em vez de virar um órfão atrás de uma tela de erro.
+ */
+async function urlDaCobranca(provedor: ProvedorPagamento, pedido: Pedido, email: string): Promise<string> {
+  try {
+    return (await cobrarPedido(provedor, pedido, email)).redirecionarPara;
+  } catch (erro) {
+    console.error(`cobrança do pedido ${pedido.id} falhou`, erro);
+    return `/pedidos?pedido=${pedido.id}&erro=cobranca`;
+  }
+}
 
 function idPositivo(valor: unknown): number | null {
   const numero = Number(valor);
@@ -41,7 +55,7 @@ export async function finalizarCompra(anuncioId: number, formulario: FormData): 
       metodo: metodo as MetodoPagamento,
       quantidade,
     });
-    destino = (await cobrarPedido(obterProvedor(db), pedido, sessao.usuario.email)).redirecionarPara;
+    destino = await urlDaCobranca(obterProvedor(db), pedido, sessao.usuario.email);
   } catch (erro) {
     if (erro instanceof ErroPedido) redirect(`/checkout/${anuncioId}?erro=${erro.codigo}`);
     throw erro;
@@ -56,7 +70,7 @@ export async function pagarPedido(pedidoId: number): Promise<void> {
   let destino: string;
   try {
     const pedido = exigirPedidoPagavel(db, pedidoId, sessao.usuario.id);
-    destino = (await cobrarPedido(obterProvedor(db), pedido, sessao.usuario.email)).redirecionarPara;
+    destino = await urlDaCobranca(obterProvedor(db), pedido, sessao.usuario.email);
   } catch (erro) {
     if (erro instanceof ErroPedido) redirect(`/pedidos?pedido=${pedidoId}&erro=${erro.codigo}`);
     throw erro;
@@ -89,8 +103,17 @@ export async function decidirPagamentoSimulado(cobrancaId: string, decisao: 'apr
   const cobranca = obterCobrancaSimulada(db, cobrancaId);
   const pedido = cobranca ? obterPedido(db, cobranca.pedidoId) : null;
   if (!cobranca || !pedido || pedido.clienteId !== sessao.usuario.id) redirect('/pedidos');
+  try {
+    // Mesma regra de prazo e status do "Pagar": pedido cancelado, expirado ou pago não é decidido.
+    exigirPedidoPagavel(db, pedido.id, sessao.usuario.id);
+  } catch (erro) {
+    if (erro instanceof ErroPedido) redirect(`/pedidos?pedido=${pedido.id}&erro=${erro.codigo}`);
+    throw erro;
+  }
+  if (!decidirCobrancaSimulada(db, cobranca.id, decisao)) {
+    redirect(`/pedidos?pedido=${pedido.id}&erro=ja_decidida`);
+  }
 
-  decidirCobrancaSimulada(db, cobranca.id, decisao);
   const segredo = segredoWebhook();
   const aviso = montarAvisoSimulado({
     pagamentoId: cobranca.id,
@@ -98,7 +121,9 @@ export async function decidirPagamentoSimulado(cobrancaId: string, decisao: 'apr
     assinar: (dataId, requestId, ts) => assinarWebhook({ dataId, requestId, ts, segredo }),
   });
   const resposta = await tratarWebhook(aviso, { db, provedor, segredo });
-  if (!resposta.ok) {
+  const desfecho = resposta.ok ? String(((await resposta.json()) as { desfecho?: unknown }).desfecho) : null;
+  if (desfecho !== 'processado') {
+    if (!resposta.ok) reabrirCobrancaSimulada(db, cobranca.id);
     redirect(`/pedidos?pedido=${pedido.id}&erro=webhook`);
   }
   redirect(`/pedidos?pedido=${pedido.id}`);

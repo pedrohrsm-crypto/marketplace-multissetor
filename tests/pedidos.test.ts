@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  aceitaPagamento,
   cancelarPedido,
+  exigirPedidoPagavel,
   criarPedido,
   ErroPedido,
   expirarPedidosVencidos,
@@ -37,7 +39,7 @@ describe('criarPedido', () => {
       taxaCentavos: 1040, // 8670 × 12% = 1040,4
       liquidoCentavos: 7630,
       metodo: 'pix',
-      expiraEm: '2026-12-03T12:30:00.000Z',
+      expiraEm: '2026-12-03T13:00:00.000Z',
       pagoEm: null,
     });
     // Snapshot: mudar a taxa do setor depois não altera o pedido.
@@ -112,13 +114,28 @@ describe('máquina de status do pedido', () => {
 
   it('expira só os vencidos do cliente', () => {
     const { db, elisa, fabio, marmita } = bancoSemeado();
-    const velho = criarPedido(db, { anuncioId: marmita, clienteId: elisa, metodo: 'pix' }, new Date('2026-12-03T10:00:00Z'));
+    const velho = criarPedido(db, { anuncioId: marmita, clienteId: elisa, metodo: 'pix' }, new Date('2026-12-03T10:59:59Z'));
     const novo = criarPedido(db, { anuncioId: marmita, clienteId: elisa, metodo: 'pix' }, AGORA);
     const outro = criarPedido(db, { anuncioId: marmita, clienteId: fabio, metodo: 'pix' }, new Date('2026-12-03T10:00:00Z'));
     expect(expirarPedidosVencidos(db, elisa, AGORA)).toBe(1);
     expect(obterPedido(db, velho.id)?.status).toBe('expirado');
     expect(obterPedido(db, novo.id)?.status).toBe('aguardando_pagamento');
     expect(obterPedido(db, outro.id)?.status).toBe('aguardando_pagamento');
+  });
+
+  it('aceitaPagamento: só aguardando e dentro do prazo (regra única do prazo)', () => {
+    const base = { status: 'aguardando_pagamento' as const, expiraEm: '2026-12-03T12:00:00.000Z' };
+    expect(aceitaPagamento(base, new Date('2026-12-03T11:59:59.999Z'))).toBe(true);
+    expect(aceitaPagamento(base, new Date('2026-12-03T12:00:00.000Z'))).toBe(false);
+    expect(aceitaPagamento({ ...base, status: 'pago' }, new Date('2026-12-03T11:00:00Z'))).toBe(false);
+    expect(aceitaPagamento({ ...base, status: 'cancelado' }, new Date('2026-12-03T11:00:00Z'))).toBe(false);
+  });
+
+  it('exigirPedidoPagavel recusa pedido vencido mesmo antes de ser marcado expirado', () => {
+    const { db, elisa, marmita } = bancoSemeado();
+    const { id } = criarPedido(db, { anuncioId: marmita, clienteId: elisa, metodo: 'pix' }, AGORA);
+    expect(exigirPedidoPagavel(db, id, elisa, new Date('2026-12-03T12:59:00Z')).id).toBe(id);
+    expect(codigo(() => exigirPedidoPagavel(db, id, elisa, new Date('2026-12-03T13:00:00Z')))).toBe('transicao_invalida');
   });
 
   it('marcarPedidoPago grava e-mail ao cliente e ao anunciante na mesma transação', () => {

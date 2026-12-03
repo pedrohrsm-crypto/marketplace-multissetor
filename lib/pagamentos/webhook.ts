@@ -20,9 +20,11 @@ type Desfecho =
   | 'processado'
   | 'duplicado'
   | 'ignorado_tipo'
-  | 'pagamento_desconhecido'
+  | 'pedido_desconhecido'
+  | 'pedido_divergente'
   | 'valor_divergente'
-  | 'pedido_nao_aguarda';
+  | 'ja_pago'
+  | 'pedido_encerrado';
 
 function json(status: number, corpo: Record<string, unknown>): Response {
   return Response.json(corpo, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -57,7 +59,13 @@ function registrarEvento(db: Banco, provedor: string, eventoId: string, tipo: st
 
 function aplicarPagamento(db: Banco, provedor: string, pagamento: PagamentoConsultado, agora: Date): Desfecho {
   const pedido = obterPedido(db, pagamento.pedidoId);
-  if (!pedido) return 'pagamento_desconhecido';
+  if (!pedido) return 'pedido_desconhecido';
+  const existente = db
+    .prepare('SELECT pedido_id FROM pagamentos WHERE provedor = ? AND provedor_pagamento_id = ?')
+    .get(provedor, pagamento.id);
+  // Pagamento já ligado a outro pedido: anomalia para conciliação, não erro (500 faria o provedor
+  // reenviar para sempre).
+  if (existente && Number(existente.pedido_id) !== pedido.id) return 'pedido_divergente';
   const agoraIso = agora.toISOString();
   // Registro do pagamento: um por (provedor, id no provedor); o status acompanha a fonte.
   const gravado = db
@@ -65,15 +73,17 @@ function aplicarPagamento(db: Banco, provedor: string, pagamento: PagamentoConsu
       `INSERT INTO pagamentos (pedido_id, provedor, provedor_pagamento_id, status, valor_centavos, criado_em, atualizado_em)
        VALUES (:pedido, :provedor, :id, :status, :valor, :agora, :agora)
        ON CONFLICT (provedor, provedor_pagamento_id)
-       DO UPDATE SET status = excluded.status, atualizado_em = excluded.atualizado_em
-       WHERE pagamentos.pedido_id = excluded.pedido_id`,
+       DO UPDATE SET status = excluded.status, atualizado_em = excluded.atualizado_em`,
     )
     .run({ pedido: pedido.id, provedor, id: pagamento.id, status: pagamento.status, valor: pagamento.valorCentavos, agora: agoraIso });
   exigirMudancas(gravado, 1, `gravar pagamento ${provedor}/${pagamento.id}`);
 
   if (pagamento.status !== 'aprovado') return 'processado';
   if (pagamento.valorCentavos !== pedido.subtotalCentavos) return 'valor_divergente';
-  if (pedido.status !== 'aguardando_pagamento') return 'pedido_nao_aguarda';
+  if (pedido.status === 'pago') return 'ja_pago';
+  // Cancelado ou expirado e pago na fonte: fica em `pagamentos` como aprovado para conciliação
+  // (estorno está fora do escopo do MVP).
+  if (pedido.status !== 'aguardando_pagamento') return 'pedido_encerrado';
   marcarPedidoPago(db, pedido.id, agora);
   return 'processado';
 }
@@ -88,7 +98,8 @@ export async function tratarWebhook(requisicao: Request, deps: DependenciasWebho
   let bruto: string;
   try {
     bruto = await requisicao.text();
-  } catch {
+  } catch (erro) {
+    console.error('webhook: corpo ilegível', erro);
     return json(400, { erro: 'corpo ilegível' });
   }
   if (bruto.length > TAMANHO_MAXIMO_CORPO) return json(413, { erro: 'corpo grande demais' });
@@ -98,7 +109,8 @@ export async function tratarWebhook(requisicao: Request, deps: DependenciasWebho
     const lido: unknown = JSON.parse(bruto);
     if (typeof lido !== 'object' || lido === null || Array.isArray(lido)) throw new Error('não é objeto');
     corpo = lido as Record<string, unknown>;
-  } catch {
+  } catch (erro) {
+    console.error('webhook: JSON inválido', erro);
     return json(400, { erro: 'JSON inválido' });
   }
 
@@ -130,14 +142,16 @@ export async function tratarWebhook(requisicao: Request, deps: DependenciasWebho
 
     // A consulta à fonte é assíncrona (rede no sandbox): fica fora da transação síncrona do SQLite.
     const pagamento = tipo === 'payment' ? await deps.provedor.consultarPagamento(dataId) : null;
+    // A fonte ainda não conhece o pagamento (consistência eventual): não registra o evento e pede
+    // reenvio, senão o próximo aviso cairia em "duplicado" e o pagamento se perderia.
+    if (tipo === 'payment' && !pagamento) return json(404, { erro: 'pagamento desconhecido na fonte' });
 
     const desfecho = emTransacao(deps.db, (): Desfecho => {
       if (!registrarEvento(deps.db, provedor, eventoId, tipo, bruto, agora.toISOString())) return 'duplicado';
-      if (tipo !== 'payment') return 'ignorado_tipo';
-      if (!pagamento) return 'pagamento_desconhecido';
+      if (!pagamento) return 'ignorado_tipo';
       return aplicarPagamento(deps.db, provedor, pagamento, agora);
     });
-    if (desfecho === 'valor_divergente' || desfecho === 'pedido_nao_aguarda') {
+    if (desfecho === 'valor_divergente' || desfecho === 'pedido_encerrado' || desfecho === 'pedido_divergente' || desfecho === 'pedido_desconhecido') {
       console.error(`webhook ${provedor}/${eventoId}: ${desfecho} (pagamento ${dataId})`);
     }
     return json(200, { desfecho });

@@ -20,8 +20,11 @@ const TRANSICOES: Record<StatusPedido, readonly StatusPedido[]> = {
   expirado: [],
 };
 
-/** Prazo para pagar um pedido novo (o Pix do modo sandbox exige no mínimo 30 min). */
-export const PRAZO_PAGAMENTO_MS = 30 * 60 * 1000;
+/**
+ * Prazo para pagar um pedido novo. O Pix do sandbox exige vencimento de no mínimo 30 min a partir da
+ * emissão; com 60 min, a primeira cobrança sempre cabe (a regra fica em `lib/pagamentos/mercadopago.ts`).
+ */
+export const PRAZO_PAGAMENTO_MS = 60 * 60 * 1000;
 export const QUANTIDADE_MAXIMA = 20;
 
 export type CodigoErroPedido =
@@ -45,6 +48,16 @@ export class ErroPedido extends Error {
 
 export function podeTransicionar(de: StatusPedido, para: StatusPedido): boolean {
   return TRANSICOES[de].includes(para);
+}
+
+/**
+ * Regra única do prazo: o pedido ainda aceita NOVA cobrança ou decisão do cliente.
+ * O webhook não usa esta regra: um aviso aprovado depois do prazo é de uma cobrança emitida dentro
+ * dele (o vencimento enviado ao provedor é o próprio `expira_em`), então vale enquanto o status
+ * for `aguardando_pagamento`.
+ */
+export function aceitaPagamento(pedido: Pick<Pedido, 'status' | 'expiraEm'>, agora: Date = new Date()): boolean {
+  return pedido.status === 'aguardando_pagamento' && (pedido.expiraEm === null || pedido.expiraEm > agora.toISOString());
 }
 
 export type Pedido = {
@@ -331,14 +344,10 @@ export function cancelarPedido(db: Banco, pedidoId: number, clienteId: number, a
 /** Expira os pedidos do cliente cujo prazo de pagamento passou. Devolve quantos expiraram. */
 export function expirarPedidosVencidos(db: Banco, clienteId: number, agora: Date = new Date()): number {
   return emTransacao(db, () => {
-    const vencidos = db
-      .prepare(
-        `SELECT id FROM pedidos
-         WHERE cliente_id = ? AND status = 'aguardando_pagamento' AND expira_em < ?`,
-      )
-      .all(clienteId, agora.toISOString())
-      .map((linha) => inteiro(linha, 'id'));
-    for (const id of vencidos) transicionarPedido(db, id, 'expirado', agora);
+    const vencidos = listarPedidosDoCliente(db, clienteId).filter(
+      (pedido) => pedido.status === 'aguardando_pagamento' && !aceitaPagamento(pedido, agora),
+    );
+    for (const pedido of vencidos) transicionarPedido(db, pedido.id, 'expirado', agora);
     return vencidos.length;
   });
 }
@@ -348,7 +357,7 @@ export function exigirPedidoPagavel(db: Banco, pedidoId: number, clienteId: numb
   const pedido = obterPedido(db, pedidoId);
   if (!pedido) throw new ErroPedido('pedido_inexistente', `Pedido ${pedidoId} não existe.`);
   if (pedido.clienteId !== clienteId) throw new ErroPedido('nao_e_dono', 'Pedido de outro cliente.');
-  if (pedido.status !== 'aguardando_pagamento' || (pedido.expiraEm !== null && pedido.expiraEm < agora.toISOString())) {
+  if (!aceitaPagamento(pedido, agora)) {
     throw new ErroPedido('transicao_invalida', 'Este pedido não aceita mais pagamento.');
   }
   return pedido;
