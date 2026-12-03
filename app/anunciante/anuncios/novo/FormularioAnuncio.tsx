@@ -5,23 +5,29 @@ import { criarAnuncioAcao, type EstadoFormularioAnuncio } from '../acoes';
 type OpcaoSetor = { slug: string; nome: string; unidade: string };
 
 const ESTADO_INICIAL: EstadoFormularioAnuncio = {
+  tentativa: 0,
   erros: {},
   erroGeral: null,
   valores: { setor: '', titulo: '', descricao: '', preco: '' },
 };
 
+/** Limites vindos de LIMITES_ANUNCIO (o módulo de domínio importa o banco: não entra no cliente). */
+type Limites = { tituloMax: number; descricaoMax: number };
+
 export function FormularioAnuncio({
   setores,
   setorFixo,
+  limites,
 }: {
   setores: OpcaoSetor[];
   setorFixo: OpcaoSetor | null;
+  limites: Limites;
 }) {
   const [estado, acao, enviando] = useActionState(criarAnuncioAcao, ESTADO_INICIAL);
   const { erros, valores } = estado;
 
   return (
-    <form action={acao} className="formulario" noValidate>
+    <form key={estado.tentativa} action={acao} className="formulario" noValidate>
       {estado.erroGeral ? (
         <p role="alert" className="mensagem mensagem--erro">
           {estado.erroGeral}
@@ -76,7 +82,7 @@ export function FormularioAnuncio({
           name="titulo"
           type="text"
           defaultValue={valores.titulo}
-          maxLength={80}
+          maxLength={limites.tituloMax}
           aria-invalid={erros.titulo ? true : undefined}
           aria-describedby={erros.titulo ? 'erro-titulo' : undefined}
           required
@@ -97,7 +103,7 @@ export function FormularioAnuncio({
           name="descricao"
           rows={4}
           defaultValue={valores.descricao}
-          maxLength={600}
+          maxLength={limites.descricaoMax}
           aria-invalid={erros.descricao ? true : undefined}
           aria-describedby={erros.descricao ? 'erro-descricao' : undefined}
           required

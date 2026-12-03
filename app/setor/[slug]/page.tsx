@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { CartaoAnuncio } from '@/components/CartaoAnuncio';
 import { listarSetores } from '@/lib/db/consultas.ts';
 import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
-import { buscarAnunciosAprovados, TERMO_BUSCA_MAX } from '@/lib/dominio/anuncios.ts';
+import { buscarAnunciosAprovados, LIMITE_CATALOGO, TERMO_BUSCA_MAX } from '@/lib/dominio/anuncios.ts';
 import { ehSlugSetor } from '@/lib/dominio/taxa.ts';
 import { formatarBps } from '@/lib/formato.ts';
 
@@ -22,7 +22,7 @@ export default async function PaginaSetor({ params, searchParams }: PageProps<'/
   const db = await bancoDaRequisicao();
   const setor = listarSetores(db).find((s) => s.slug === slug);
   if (!setor) notFound();
-  const anuncios = buscarAnunciosAprovados(db, slug, termo);
+  const { anuncios, truncado } = buscarAnunciosAprovados(db, slug, termo);
 
   return (
     <>
@@ -43,7 +43,17 @@ export default async function PaginaSetor({ params, searchParams }: PageProps<'/
       </form>
       {termo ? (
         <p className="suave" role="status">
-          {anuncios.length === 1 ? '1 resultado' : `${anuncios.length} resultados`} para “{termo}”.
+          {truncado
+            ? `Mostrando os ${LIMITE_CATALOGO} resultados mais recentes`
+            : anuncios.length === 1
+              ? '1 resultado'
+              : `${anuncios.length} resultados`}{' '}
+          para “{termo}”.
+        </p>
+      ) : null}
+      {truncado && !termo ? (
+        <p className="suave" role="status">
+          Mostrando os {LIMITE_CATALOGO} anúncios mais recentes. Use a busca para encontrar os demais.
         </p>
       ) : null}
       {anuncios.length === 0 ? (

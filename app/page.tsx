@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { CartaoAnuncio } from '@/components/CartaoAnuncio';
-import { listarAnunciosAprovados, listarSetores } from '@/lib/db/consultas.ts';
+import { listarSetores } from '@/lib/db/consultas.ts';
 import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
+import { buscarAnunciosAprovados } from '@/lib/dominio/anuncios.ts';
 import { formatarBps } from '@/lib/formato.ts';
 
 const ANUNCIOS_POR_SETOR = 6;
@@ -10,7 +11,7 @@ export default async function PaginaInicial() {
   const db = await bancoDaRequisicao();
   const setores = listarSetores(db).map((setor) => ({
     ...setor,
-    anuncios: listarAnunciosAprovados(db, setor.slug, ANUNCIOS_POR_SETOR),
+    anuncios: buscarAnunciosAprovados(db, setor.slug, '', ANUNCIOS_POR_SETOR).anuncios,
   }));
 
   return (

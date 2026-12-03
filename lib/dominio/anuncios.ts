@@ -2,7 +2,18 @@
 // visibilidade e leituras. As frentes de calendário (F4) e painel (F5) leem anúncios por aqui.
 // A transição de status mora SÓ em `transicionarAnuncio`; o banco reforça com CHECKs (001).
 import { emTransacao, exigirMudancas, inserir, type Banco } from '../db/index.ts';
-import { SETORES, type Papel, type SlugSetor, type Unidade, type Usuario } from '../db/consultas.ts';
+import {
+  inteiro,
+  SETORES,
+  texto,
+  textoOuNulo,
+  umDe,
+  type Linha,
+  type Papel,
+  type SlugSetor,
+  type Unidade,
+  type Usuario,
+} from '../db/consultas.ts';
 import { enviarEmail } from '../email/index.ts';
 
 export const STATUS_ANUNCIO = ['pendente', 'aprovado', 'rejeitado'] as const;
@@ -68,7 +79,7 @@ export function transicionarAnuncio(atual: StatusAnuncio, decisao: DecisaoModera
 }
 
 export function validarMotivo(entrada: unknown): { ok: true; motivo: string } | { ok: false; erro: string } {
-  const motivo = typeof entrada === 'string' ? entrada.trim() : '';
+  const motivo = typeof entrada === 'string' ? entrada.replaceAll('\r\n', '\n').trim() : '';
   if (motivo.length < LIMITES_ANUNCIO.motivoMin) {
     return { ok: false, erro: `Informe o motivo da rejeição (mínimo de ${LIMITES_ANUNCIO.motivoMin} caracteres).` };
   }
@@ -109,22 +120,39 @@ export type DadosNovoAnuncio = {
  */
 export function lerPrecoEmCentavos(entrada: unknown): number | null {
   if (typeof entrada !== 'string') return null;
-  let texto = entrada.trim().replace(/^R\$\s*/i, '');
+  let valor = entrada.trim().replace(/^R\$\s*/i, '');
   // Separador decimal: a última vírgula; sem vírgula, um ponto seguido de 1–2 dígitos no fim.
-  if (texto.includes(',')) {
-    const partes = texto.split(',');
-    if (partes.length !== 2) return null;
-    texto = `${(partes[0] ?? '').replaceAll('.', '')},${partes[1] ?? ''}`;
-  } else if (/\.\d{1,2}$/.test(texto)) {
-    texto = texto.replace(/\.(\d{1,2})$/, ',$1');
+  // Ponto como milhar só em grupos de 3 ("1.234"); "1.50,00" é erro de digitação, não R$ 150,00.
+  const milhar = (parte: string): string | null =>
+    !parte.includes('.') ? parte : /^\d{1,3}(\.\d{3})+$/.test(parte) ? parte.replaceAll('.', '') : null;
+  let parteInteira: string | null;
+  let decimais = '';
+  if (valor.includes(',')) {
+    const partes = valor.split(',');
+    if (partes.length !== 2 || !/^\d{1,2}$/.test(partes[1] ?? '')) return null;
+    parteInteira = milhar(partes[0] ?? '');
+    decimais = partes[1] ?? '';
+  } else if (/^\d+\.\d{1,2}$/.test(valor)) {
+    [parteInteira, decimais] = valor.split('.') as [string, string];
   } else {
-    texto = texto.replaceAll('.', '');
+    parteInteira = milhar(valor);
   }
-  const partes = /^(\d{1,9})(?:,(\d{1,2}))?$/.exec(texto);
+  if (parteInteira === null) return null;
+  valor = decimais ? `${parteInteira},${decimais}` : parteInteira;
+  const partes = /^(\d{1,9})(?:,(\d{1,2}))?$/.exec(valor);
   if (!partes) return null;
   const reais = Number(partes[1]);
   const centavos = Number((partes[2] ?? '').padEnd(2, '0'));
   return reais * 100 + centavos;
+}
+
+/** Texto de formulário: CRLF do navegador vira LF (o `maxLength` da tela conta a quebra como 1) e apara. */
+function textoDoFormulario(valor: unknown): string {
+  return typeof valor === 'string' ? valor.replaceAll('\r\n', '\n').trim() : '';
+}
+
+function ehSetor(valor: unknown): valor is SlugSetor {
+  return typeof valor === 'string' && (SETORES as readonly string[]).includes(valor);
 }
 
 /**
@@ -145,18 +173,18 @@ export function validarNovoAnuncio(
       erros.setor = 'Você só pode anunciar no seu próprio setor.';
     }
     setor = setorFixo;
-  } else if (typeof setorEscolhido === 'string' && (SETORES as readonly string[]).includes(setorEscolhido)) {
-    setor = setorEscolhido as SlugSetor;
+  } else if (ehSetor(setorEscolhido)) {
+    setor = setorEscolhido;
   } else {
     erros.setor = 'Escolha um setor.';
   }
 
-  const titulo = typeof formulario.titulo === 'string' ? formulario.titulo.trim() : '';
+  const titulo = textoDoFormulario(formulario.titulo);
   if (titulo.length < tituloMin || titulo.length > tituloMax) {
     erros.titulo = `O título precisa ter de ${tituloMin} a ${tituloMax} caracteres.`;
   }
 
-  const descricao = typeof formulario.descricao === 'string' ? formulario.descricao.trim() : '';
+  const descricao = textoDoFormulario(formulario.descricao);
   if (descricao.length < descricaoMin || descricao.length > descricaoMax) {
     erros.descricao = `A descrição precisa ter de ${descricaoMin} a ${descricaoMax} caracteres.`;
   }
@@ -176,35 +204,6 @@ export function validarNovoAnuncio(
 
 // ---------------------------------------------------------------------------------------------
 // Leituras
-
-type Linha = Record<string, unknown>;
-
-function texto(linha: Linha, campo: string): string {
-  const valor = linha[campo];
-  if (typeof valor !== 'string') throw new Error(`Campo "${campo}" deveria ser texto.`);
-  return valor;
-}
-
-function textoOuNulo(linha: Linha, campo: string): string | null {
-  return linha[campo] === null ? null : texto(linha, campo);
-}
-
-function inteiro(linha: Linha, campo: string): number {
-  const valor = linha[campo];
-  const numero = typeof valor === 'bigint' ? Number(valor) : valor;
-  if (typeof numero !== 'number' || !Number.isSafeInteger(numero)) {
-    throw new Error(`Campo "${campo}" deveria ser inteiro.`);
-  }
-  return numero;
-}
-
-function umDe<T extends string>(valores: readonly T[], linha: Linha, campo: string): T {
-  const valor = texto(linha, campo);
-  if (!(valores as readonly string[]).includes(valor)) {
-    throw new Error(`Campo "${campo}" com valor inesperado: ${valor}`);
-  }
-  return valor as T;
-}
 
 const COLUNAS = `a.id, a.anunciante_id, u.nome AS anunciante_nome, a.setor, a.titulo, a.descricao,
   a.preco_centavos, a.unidade, a.imagem, a.status, a.motivo_rejeicao, a.moderado_em, a.criado_em`;
@@ -233,27 +232,52 @@ export function obterAnuncio(db: Banco, id: number): Anuncio | null {
   return linha ? paraAnuncio(linha) : null;
 }
 
+/** Minúsculas e sem acento: "Água" e "agua" casam na busca. */
+export function normalizarBusca(valor: string): string {
+  return valor.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
 /** Escapa `%`, `_` e `\` para usar o termo como texto literal num LIKE … ESCAPE '\'. */
 function termoLike(termo: string): string {
   return `%${termo.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 }
 
+// O LIKE do SQLite só ignora caixa em ASCII; a função registrada normaliza acento e caixa.
+const bancosComNormalizacao = new WeakSet<Banco>();
+function registrarNormalizacao(db: Banco): void {
+  if (bancosComNormalizacao.has(db)) return;
+  db.function('normalizar_busca', { deterministic: true }, (valor) =>
+    typeof valor === 'string' ? normalizarBusca(valor) : valor,
+  );
+  bancosComNormalizacao.add(db);
+}
+
 export const TERMO_BUSCA_MAX = 80;
+export const LIMITE_CATALOGO = 60;
+
+export type ResultadoCatalogo = { anuncios: Anuncio[]; truncado: boolean };
 
 /**
- * Catálogo do setor: só aprovados, mais recentes primeiro. `termo` filtra por título
- * (contém, sem diferenciar maiúsculas em ASCII). Usa o índice (setor, status).
+ * Catálogo do setor: só aprovados, mais recentes primeiro (índice setor+status). `termo` filtra
+ * por título (contém, sem diferenciar caixa nem acento). `truncado` avisa que havia mais que `limite`.
  */
-export function buscarAnunciosAprovados(db: Banco, setor: SlugSetor, termo = '', limite = 60): Anuncio[] {
-  const filtro = termo.trim().slice(0, TERMO_BUSCA_MAX);
+export function buscarAnunciosAprovados(
+  db: Banco,
+  setor: SlugSetor,
+  termo = '',
+  limite = LIMITE_CATALOGO,
+): ResultadoCatalogo {
+  const filtro = normalizarBusca(termo.trim().slice(0, TERMO_BUSCA_MAX));
+  if (filtro) registrarNormalizacao(db);
   const sql = `SELECT ${COLUNAS} FROM ${ORIGEM}
     WHERE a.setor = :setor AND a.status = 'aprovado'
-      ${filtro ? "AND a.titulo LIKE :termo ESCAPE '\\'" : ''}
+      ${filtro ? "AND normalizar_busca(a.titulo) LIKE :termo ESCAPE '\\'" : ''}
     ORDER BY a.criado_em DESC, a.id DESC
     LIMIT :limite`;
-  const parametros: Record<string, string | number> = { setor, limite };
+  const parametros: Record<string, string | number> = { setor, limite: limite + 1 };
   if (filtro) parametros.termo = termoLike(filtro);
-  return db.prepare(sql).all(parametros).map(paraAnuncio);
+  const linhas = db.prepare(sql).all(parametros).map(paraAnuncio);
+  return { anuncios: linhas.slice(0, limite), truncado: linhas.length > limite };
 }
 
 /** Anúncios do anunciante, de todos os status, mais recentes primeiro. */

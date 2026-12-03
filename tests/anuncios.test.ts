@@ -95,11 +95,12 @@ describe('lerPrecoEmCentavos', () => {
     ['1.234', 123400],
     ['0,01', 1],
     [' 19,99 ', 1999],
+    ['1.234.567,89', 123456789],
   ])('"%s" → %i', (texto, centavos) => {
     expect(lerPrecoEmCentavos(texto)).toBe(centavos);
   });
 
-  it.each(['', 'abc', '12,345', '1,2,3', '-5', '1e3', '12,', null, 12])('recusa %s', (texto) => {
+  it.each(['', 'abc', '12,345', '1,2,3', '-5', '1e3', '12,', '1.50,00', '1.2,50', '12.34.56', '1.234.56', null, 12])('recusa %s', (texto) => {
     expect(lerPrecoEmCentavos(texto)).toBeNull();
   });
 });
@@ -129,6 +130,14 @@ describe('validarNovoAnuncio', () => {
     expect(outro.ok).toBe(false);
   });
 
+  it('conta a quebra de linha do navegador (CRLF) como um caractere', () => {
+    // 595 letras + 5 quebras = 600 na tela (maxLength), mas 605 no corpo do POST.
+    const descricao = Array.from({ length: 6 }, () => 'x'.repeat(99)).join('\r\n') + 'x';
+    expect(descricao.length).toBe(605);
+    const resultado = validarNovoAnuncio({ ...valido, descricao }, null);
+    expect(resultado.ok && resultado.dados.descricao).toBe(descricao.replaceAll('\r\n', '\n'));
+  });
+
   it('recusa preço acima de R$ 100.000,00', () => {
     expect(validarNovoAnuncio({ ...valido, preco: '100000,01' }, null).ok).toBe(false);
   });
@@ -146,7 +155,7 @@ describe('criarAnuncio', () => {
       precoCentavos: 3990,
     });
     expect(obterAnuncio(db, id)).toMatchObject({ status: 'pendente', unidade: 'item', anuncianteNome: 'Bruno da Cozinha' });
-    expect(buscarAnunciosAprovados(db, 'comida').some((a) => a.id === id)).toBe(false);
+    expect(buscarAnunciosAprovados(db, 'comida').anuncios.some((a) => a.id === id)).toBe(false);
     expect(contar(db, 'SELECT count(*) AS n FROM emails')).toBe(emailsAntes + 1);
     expect(listarEmails(db)[0]).toMatchObject({ para: 'bruno.comida@exemplo.test', template: 'anuncio_recebido' });
   });
@@ -179,7 +188,7 @@ describe('moderarAnuncio', () => {
     expect(listarPendentes(db).map((a) => a.id)).toContain(id);
     moderarAnuncio(db, id, admin, { decisao: 'aprovar' });
     expect(obterAnuncio(db, id)).toMatchObject({ status: 'aprovado', motivoRejeicao: null });
-    expect(buscarAnunciosAprovados(db, 'comida').some((a) => a.id === id)).toBe(true);
+    expect(buscarAnunciosAprovados(db, 'comida').anuncios.some((a) => a.id === id)).toBe(true);
     expect(listarEmails(db)[0]).toMatchObject({ para: 'bruno.comida@exemplo.test', template: 'anuncio_aprovado' });
   });
 
@@ -227,18 +236,42 @@ describe('moderarAnuncio', () => {
 });
 
 describe('buscarAnunciosAprovados', () => {
+  it('ignora acento e caixa fora do ASCII ("água" acha "Água", "agua" também)', () => {
+    const db = bancoSemeado();
+    const admin = idDe(db, 'admin@exemplo.test');
+    const bruno = idDe(db, 'bruno.comida@exemplo.test');
+    const id = criarAnuncio(db, bruno, {
+      setor: 'comida',
+      titulo: 'Água de coco 1 L',
+      descricao: 'Garrafa de água de coco natural.',
+      precoCentavos: 1200,
+    });
+    moderarAnuncio(db, id, admin, { decisao: 'aprovar' });
+    for (const termo of ['água', 'ÁGUA', 'agua', 'Agua de COCO']) {
+      expect(buscarAnunciosAprovados(db, 'comida', termo).anuncios.map((a) => a.id)).toEqual([id]);
+    }
+  });
+
+  it('avisa quando o resultado passa do limite', () => {
+    const db = bancoSemeado();
+    expect(buscarAnunciosAprovados(db, 'comida', '', 2)).toMatchObject({ truncado: true });
+    expect(buscarAnunciosAprovados(db, 'comida', '', 2).anuncios).toHaveLength(2);
+    expect(buscarAnunciosAprovados(db, 'comida', '', 3).truncado).toBe(false);
+  });
+
   it('filtra por título sem diferenciar maiúsculas e trata % e _ como texto', () => {
     const db = bancoSemeado();
-    expect(buscarAnunciosAprovados(db, 'comida', 'LASANHA').map((a) => a.titulo)).toEqual(['Lasanha de berinjela']);
-    expect(buscarAnunciosAprovados(db, 'comida', '%')).toEqual([]);
-    expect(buscarAnunciosAprovados(db, 'comida', '_')).toEqual([]);
-    expect(buscarAnunciosAprovados(db, 'comida', '').length).toBe(3);
+    const titulos = (termo: string) => buscarAnunciosAprovados(db, 'comida', termo).anuncios.map((a) => a.titulo);
+    expect(titulos('LASANHA')).toEqual(['Lasanha de berinjela']);
+    expect(titulos('%')).toEqual([]);
+    expect(titulos('_')).toEqual([]);
+    expect(titulos('')).toHaveLength(3);
   });
 
   it('não mostra pendente nem rejeitado', () => {
     const db = bancoSemeado();
-    const titulos = buscarAnunciosAprovados(db, 'servicos').map((a) => a.titulo);
+    const titulos = buscarAnunciosAprovados(db, 'servicos').anuncios.map((a) => a.titulo);
     expect(titulos).not.toContain('Serviço sem descrição clara');
-    expect(buscarAnunciosAprovados(db, 'comida').map((a) => a.titulo)).not.toContain('Kit sopa da semana');
+    expect(buscarAnunciosAprovados(db, 'comida').anuncios.map((a) => a.titulo)).not.toContain('Kit sopa da semana');
   });
 });

@@ -77,8 +77,9 @@ anúncios já moram em `lib/dominio/` (F2).
 
 ### `lib/db/consultas.ts`
 - Tipos `Papel`, `SlugSetor`, `Usuario`, `Setor`, `AnuncioResumo`; constantes `PAPEIS`, `SETORES`.
-- `obterUsuario`, `listarUsuarios`, `listarSetores`, `listarAnunciosAprovados(db, setor, limite)`,
-  `listarEmails`, `obterEmail`. Toda linha é validada antes de virar tipo.
+- `obterUsuario`, `listarUsuarios`, `listarSetores`, `listarEmails`, `obterEmail`. Toda linha é
+  validada antes de virar tipo; os validadores (`texto`, `textoOuNulo`, `inteiro`, `umDe`) são
+  exportados para `lib/dominio/`. Anúncios aprovados: `buscarAnunciosAprovados` (F2), uma consulta só.
 
 ### `lib/sessao/index.ts` (só servidor)
 - `obterSessao(): Promise<Sessao | null>` — `{ usuario, emitidaEm }`; cookie ausente, adulterado,
@@ -131,12 +132,15 @@ cliente, anunciante e sem sessão.
 - `transicionarAnuncio(atual, decisao)` — **única** transição: `pendente → aprovado | rejeitado`;
   rejeitar exige motivo; qualquer outra lança.
 - `podeVerAnuncio(anuncio, usuario)` — regra de visibilidade.
-- `obterAnuncio`, `buscarAnunciosAprovados(db, setor, termo?)`, `listarAnunciosDoAnunciante`,
+- `obterAnuncio`, `buscarAnunciosAprovados(db, setor, termo?, limite = 60): { anuncios, truncado }`
+  (única consulta do catálogo, usada pela home e por `/setor/[slug]`; busca sem diferenciar caixa nem
+  acento pela função SQL `normalizar_busca`, registrada na conexão), `listarAnunciosDoAnunciante`,
   `listarPendentes`, `setorDoAnunciante`.
 - `criarAnuncio(db, anuncianteId, dados)` e `moderarAnuncio(db, anuncioId, adminId, decisao)` —
   transação única com o e-mail (`anuncio_recebido`, `anuncio_aprovado`, `anuncio_rejeitado`); o
   UPDATE só casa com `status = 'pendente'` (duas moderações simultâneas não passam as duas).
-- `validarNovoAnuncio`, `lerPrecoEmCentavos("28,90") → 2890` (sem ponto flutuante).
+- `validarNovoAnuncio` (CRLF do navegador conta como 1 caractere), `lerPrecoEmCentavos("28,90") → 2890`
+  (sem ponto flutuante; ponto de milhar só em grupos de 3: "1.50,00" é recusado).
 
 ## Variáveis de ambiente
 Todas em `.env.example` com valor fictício. Sem nenhuma, `npm run dev` funciona (modo simulado).

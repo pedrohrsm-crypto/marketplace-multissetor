@@ -11,6 +11,8 @@ import {
 import { exigirPapel } from '@/lib/sessao/index.ts';
 
 export type EstadoFormularioAnuncio = {
+  /** Sobe a cada envio devolvido: a tela remonta o formulário com os valores (o <select> não reaplica defaultValue). */
+  tentativa: number;
   erros: ErrosAnuncio;
   erroGeral: string | null;
   valores: { setor: string; titulo: string; descricao: string; preco: string };
@@ -21,7 +23,7 @@ function textoDe(valor: FormDataEntryValue | null): string {
 }
 
 export async function criarAnuncioAcao(
-  _estado: EstadoFormularioAnuncio,
+  estado: EstadoFormularioAnuncio,
   formulario: FormData,
 ): Promise<EstadoFormularioAnuncio> {
   const { usuario } = await exigirPapel('anunciante');
@@ -37,7 +39,7 @@ export async function criarAnuncioAcao(
     setorDoAnunciante(db, usuario.id),
   );
   if (!validacao.ok) {
-    return { erros: validacao.erros, erroGeral: null, valores };
+    return { tentativa: estado.tentativa + 1, erros: validacao.erros, erroGeral: null, valores };
   }
 
   let id: number;
@@ -45,7 +47,12 @@ export async function criarAnuncioAcao(
     id = criarAnuncio(db, usuario.id, validacao.dados);
   } catch (erro) {
     console.error(`Falha ao criar anúncio do anunciante ${usuario.id}:`, erro);
-    return { erros: {}, erroGeral: 'Não foi possível salvar o anúncio. Tente de novo.', valores };
+    return {
+      tentativa: estado.tentativa + 1,
+      erros: {},
+      erroGeral: 'Não foi possível salvar o anúncio. Tente de novo.',
+      valores,
+    };
   }
   redirect(`/anunciante/anuncios?criado=${id}`);
 }

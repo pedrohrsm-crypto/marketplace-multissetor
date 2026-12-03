@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { listarSetores } from '@/lib/db/consultas.ts';
 import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
-import { setorDoAnunciante, UNIDADE_POR_SETOR } from '@/lib/dominio/anuncios.ts';
+import { LIMITES_ANUNCIO, setorDoAnunciante, UNIDADE_POR_SETOR } from '@/lib/dominio/anuncios.ts';
 import { rotuloUnidade } from '@/lib/formato.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
 import { FormularioAnuncio } from './FormularioAnuncio';
@@ -26,7 +26,11 @@ export default async function PaginaNovoAnuncio() {
         <Link href="/anunciante/anuncios">← Meus anúncios</Link>
       </p>
       <h1>Novo anúncio</h1>
-      <FormularioAnuncio setores={setores} setorFixo={setorFixo} />
+      <FormularioAnuncio
+        setores={setores}
+        setorFixo={setorFixo}
+        limites={{ tituloMax: LIMITES_ANUNCIO.tituloMax, descricaoMax: LIMITES_ANUNCIO.descricaoMax }}
+      />
     </>
   );
 }

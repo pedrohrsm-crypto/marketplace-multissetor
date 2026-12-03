@@ -66,7 +66,7 @@ export default async function PaginaTaxas({ searchParams }: PageProps<'/admin/ta
                     min={TAXA_BPS_MIN}
                     max={TAXA_BPS_MAX}
                     step={1}
-                    defaultValue={taxa.taxaBps}
+                    defaultValue={comErro && typeof valor === 'string' ? valor : taxa.taxaBps}
                     aria-invalid={comErro ? true : undefined}
                     required
                   />
