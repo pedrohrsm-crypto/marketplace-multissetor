@@ -5,7 +5,7 @@
 
 | # | Frente | Issue | Depende de | Classe | Modelo | Coluna | Sessão | PR |
 |---|---|---|---|---|---|---|---|---|
-| F1 | fundacao | #1 | — | estrutural | Opus | Pronta | — | — |
+| F1 | fundacao | #1 | — | estrutural | Opus | Execução (03-Dez) | `session_016M95sdM5yqqHtHYrj8KycW` | — |
 | F2 | catalogo-admin | #2 | F1 | padrão | Opus | Pronta | — | — |
 | F3 | checkout-pagamentos | #3 | F1 (usa `calcularTaxa` da F2) | padrão | Opus | Pronta | — | — |
 | F4 | calendario-aluguel | #4 | F1, F3 | padrão | Sonnet | Pronta | — | — |

@@ -71,3 +71,4 @@ Toda sessão termina com o bloco `=== FIM DE TRABALHO ===` e a linha `Sessão:` 
 - **Board no repositório** (`docs/BOARD.md` + milestones), não no GitHub Projects nem no Notion: o Projects exige GraphQL, recusado nas sessões; o Notion não é usado nos MVPs de portfólio (brief do Maestro, 03-Dez-2026).
 - **Sem reunião de segunda com o Pedro:** o Pedro valida só o trabalho final (D6); o fechamento de sprint é registrado em `docs/sprints/` sem apresentação.
 - **Planejamento com as áreas resumido** (`docs/PLANEJAMENTO.md`): MVP de portfólio de até 2 semanas, sem usuário real.
+- **Registros do PM direto na `main`:** `docs/BOARD.md` e `docs/sprints/` são registros de gestão com o PM como único escritor (D-PM8); entram por commit `docs(gestao)` do PM, sem PR. Código, configuração e o resto da documentação seguem a regra do PR.
