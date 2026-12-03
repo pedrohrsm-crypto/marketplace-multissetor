@@ -1,7 +1,8 @@
 import Link from 'next/link';
+import { CartaoAnuncio } from '@/components/CartaoAnuncio';
 import { listarAnunciosAprovados, listarSetores } from '@/lib/db/consultas.ts';
 import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
-import { formatarBps, formatarCentavos, rotuloUnidade } from '@/lib/formato.ts';
+import { formatarBps } from '@/lib/formato.ts';
 
 const ANUNCIOS_POR_SETOR = 6;
 
@@ -29,7 +30,9 @@ export default async function PaginaInicial() {
             data-testid={`setor-${setor.slug}`}
           >
             <div className="setor__cabecalho">
-              <h2 id={`titulo-${setor.slug}`}>{setor.nome}</h2>
+              <h2 id={`titulo-${setor.slug}`}>
+                <Link href={`/setor/${setor.slug}`}>{setor.nome}</Link>
+              </h2>
               <span className="suave">Taxa da plataforma: {formatarBps(setor.taxaBps)}</span>
             </div>
             {setor.anuncios.length === 0 ? (
@@ -38,22 +41,7 @@ export default async function PaginaInicial() {
               <ul className="grade">
                 {setor.anuncios.map((anuncio) => (
                   <li key={anuncio.id}>
-                    <article className="cartao">
-                      <div
-                        className={`cartao__imagem cartao__imagem--${anuncio.setor}`}
-                        aria-hidden="true"
-                      >
-                        {setor.nome}
-                      </div>
-                      <div className="cartao__corpo">
-                        <h3>{anuncio.titulo}</h3>
-                        <p className="suave">{anuncio.descricao}</p>
-                        <p>
-                          <span className="preco">{formatarCentavos(anuncio.precoCentavos)}</span>{' '}
-                          <span className="suave">{rotuloUnidade(anuncio.unidade)}</span>
-                        </p>
-                      </div>
-                    </article>
+                    <CartaoAnuncio anuncio={anuncio} nomeSetor={setor.nome} />
                   </li>
                 ))}
               </ul>

@@ -14,6 +14,12 @@
   --cor-aviso-fundo: hsl(45 100% 90%);
   --cor-aviso-texto: hsl(35 80% 20%);
   --cor-perigo: hsl(0 70% 38%);
+  --cor-perigo-fundo: hsl(0 80% 96%);
+  --cor-sucesso: hsl(145 63% 24%);
+  --cor-sucesso-fundo: hsl(145 50% 93%);
+  --cor-pendente: hsl(35 90% 26%);
+  --cor-pendente-fundo: hsl(45 100% 90%);
+  --cor-campo-fundo: hsl(0 0% 100%);
   /* E-mail renderizado sem estilo próprio: fundo de papel nos dois temas. */
   --cor-previa-email: hsl(0 0% 100%);
 
@@ -60,6 +66,12 @@
     --cor-aviso-fundo: hsl(40 50% 18%);
     --cor-aviso-texto: hsl(45 90% 82%);
     --cor-perigo: hsl(0 80% 72%);
+    --cor-perigo-fundo: hsl(0 40% 18%);
+    --cor-sucesso: hsl(145 55% 66%);
+    --cor-sucesso-fundo: hsl(145 35% 16%);
+    --cor-pendente: hsl(45 90% 72%);
+    --cor-pendente-fundo: hsl(40 50% 18%);
+    --cor-campo-fundo: hsl(222 20% 11%);
     --cor-previa-email: hsl(0 0% 96%);
 
     --cor-setor-comida: hsl(18 85% 70%);
@@ -379,4 +391,236 @@ h3 {
 .dados dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+/* Catálogo, anúncio e formulários (F2) */
+.cartao__link {
+  color: var(--cor-texto);
+}
+
+.titulo-acao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-2) var(--espaco-4);
+  margin-bottom: var(--espaco-3);
+}
+
+.titulo-acao h1 {
+  margin: 0;
+}
+
+.busca {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-1);
+  margin: var(--espaco-4) 0;
+  max-width: 32rem;
+}
+
+.busca__linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+}
+
+.busca__linha input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  width: 100%;
+}
+
+input[type='text'],
+input[type='search'],
+input[type='number'],
+select,
+textarea {
+  font: inherit;
+  color: var(--cor-texto);
+  background: var(--cor-campo-fundo);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio);
+  padding: var(--espaco-2) var(--espaco-3);
+  max-width: 100%;
+}
+
+[aria-invalid='true'] {
+  border-color: var(--cor-perigo);
+  box-shadow: inset 0 0 0 var(--borda) var(--cor-perigo);
+}
+
+.botao:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.botao--perigo {
+  background: var(--cor-perigo);
+  border-color: var(--cor-perigo);
+  color: var(--cor-fundo);
+}
+
+.formulario {
+  display: grid;
+  gap: var(--espaco-4);
+  max-width: 36rem;
+}
+
+.campo {
+  display: grid;
+  gap: var(--espaco-1);
+}
+
+.campo input,
+.campo select,
+.campo textarea {
+  width: 100%;
+}
+
+.campo__rotulo {
+  font-weight: 600;
+}
+
+.campo__fixo,
+.campo__ajuda,
+.campo__erro {
+  margin: 0;
+}
+
+.campo__ajuda {
+  font-size: var(--texto-pequeno);
+}
+
+.campo__erro {
+  color: var(--cor-perigo);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+}
+
+.mensagem {
+  padding: var(--espaco-2) var(--espaco-3);
+  border-radius: var(--raio);
+  background: var(--cor-pendente-fundo);
+  color: var(--cor-pendente);
+  overflow-wrap: anywhere;
+}
+
+.mensagem--ok {
+  background: var(--cor-sucesso-fundo);
+  color: var(--cor-sucesso);
+}
+
+.mensagem--erro {
+  background: var(--cor-perigo-fundo);
+  color: var(--cor-perigo);
+}
+
+.etiqueta--pendente {
+  background: var(--cor-pendente-fundo);
+  color: var(--cor-pendente);
+}
+
+.etiqueta--aprovado {
+  background: var(--cor-sucesso-fundo);
+  color: var(--cor-sucesso);
+}
+
+.etiqueta--rejeitado {
+  background: var(--cor-perigo-fundo);
+  color: var(--cor-perigo);
+}
+
+.lista-anuncios {
+  display: grid;
+  gap: var(--espaco-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-anuncio {
+  display: grid;
+  gap: var(--espaco-2);
+  padding: var(--espaco-3) var(--espaco-4);
+  background: var(--cor-superficie);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio);
+  min-width: 0;
+}
+
+.item-anuncio p,
+.item-anuncio h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.item-anuncio__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-2);
+}
+
+.moderacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--espaco-3) var(--espaco-4);
+}
+
+.moderacao__rejeitar {
+  display: grid;
+  gap: var(--espaco-1);
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.moderacao__rejeitar textarea {
+  width: 100%;
+}
+
+.moderacao__rejeitar .botao {
+  justify-self: start;
+}
+
+.taxa-form {
+  display: grid;
+  gap: var(--espaco-1);
+}
+
+.taxa-form input {
+  flex: 0 1 8rem;
+}
+
+.anuncio {
+  display: grid;
+  gap: var(--espaco-3);
+  max-width: 48rem;
+}
+
+.anuncio p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.anuncio__imagem {
+  height: calc(var(--altura-placeholder) * 2);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: var(--texto-medio);
+  border-radius: var(--raio);
+}
+
+.anuncio__acao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-3);
+}
+
+.preco--grande {
+  font-size: var(--texto-medio);
 }
