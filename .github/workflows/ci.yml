@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  base:
+    name: Base do repositório
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Arquivos obrigatórios
+        run: |
+          for f in CLAUDE.md docs/GESTAO.md docs/BOARD.md .github/pull_request_template.md .env.example; do
+            test -f "$f" || { echo "faltando: $f"; exit 1; }
+          done
+      - name: Nenhum segredo óbvio versionado
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$|\.env\.local$|\.pem$'; then
+            echo "arquivo de segredo versionado"; exit 1
+          fi
+
+  portoes:
+    name: Portões (lint, typecheck, test, build, e2e)
+    runs-on: ubuntu-latest
+    needs: base
+    if: ${{ hashFiles('package-lock.json') != '' }}
+    env:
+      PAGAMENTOS_MODO: simulado
+      EMAIL_MODO: dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: lint (exit 0 e saída vazia)
+        run: |
+          npm run --silent lint > lint.out 2>&1 || { cat lint.out; exit 1; }
+          if [ -s lint.out ]; then echo "lint com saída:"; cat lint.out; exit 1; fi
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - name: Relatório do Playwright
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
