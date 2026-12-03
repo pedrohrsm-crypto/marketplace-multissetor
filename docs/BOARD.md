@@ -5,9 +5,9 @@
 
 | # | Frente | Issue | Depende de | Classe | Modelo | Coluna | Sessão | PR |
 |---|---|---|---|---|---|---|---|---|
-| F1 | fundacao | #1 | — | estrutural | Opus | Execução (03-Dez) | `session_016M95sdM5yqqHtHYrj8KycW` | — |
-| F2 | catalogo-admin | #2 | F1 | padrão | Opus | Pronta | — | — |
-| F3 | checkout-pagamentos | #3 | F1 (usa `calcularTaxa` da F2) | padrão | Opus | Pronta | — | — |
+| F1 | fundacao | #1 | — | estrutural | Opus | Concluída (03-Dez) | arquivada | #11 |
+| F2 | catalogo-admin | #2 | F1 | padrão | Opus | Execução (03-Dez) | `session_016M95sb4iC9bVZ6xzzMgseG` | — |
+| F3 | checkout-pagamentos | #3 | F1 (usa `calcularTaxa` da F2) | padrão | Opus | Execução (03-Dez) | `session_016M95sffQcDN2WynhaBhssc` | — |
 | F4 | calendario-aluguel | #4 | F1, F3 | padrão | Sonnet | Pronta | — | — |
 | F5 | painel-anunciante | #5 | F1, F2, F3 | padrão | Sonnet | Pronta | — | — |
 | F6 | readme-demo | #6 | F1–F5 | data-fixa | Sonnet | Pronta | — | — |
@@ -19,8 +19,10 @@
 | R2 · sem credencial sandbox | #8 | 6 | mitigar: modo simulado padrão |
 | R3 · SQLite na Vercel | #9 | 3 | aceitar/mitigar na F6 |
 | D1 · stack | #10 | — | decidida |
+| Ajustes opcionais da F1 | #12 | — | item 1 nos briefs F2/F3; 2 e 3 na F6 |
 
 ## Concluídas
 | Item | Data | Commit |
 |---|---|---|
 | M0 · base do repositório | 2026-12-03 | primeiro commit da `main` |
+| F1 · fundacao (PR #11, revisão `aprovar`, CI verde) | 2026-12-03 | `7a43393` |
