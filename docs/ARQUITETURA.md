@@ -7,10 +7,11 @@
 | Pasta | O que mora ali |
 |---|---|
 | `app/` | Rotas (App Router): `/`, `/entrar`, `/dev/emails`, `/dev/emails/[id]`; `acoes-sessao.ts` (Server Functions de entrar/sair); `forbidden.tsx` (403); `globals.css` (tokens). |
-| `components/` | `Cabecalho` (setores + perfil ativo). |
+| `components/` | `Cabecalho` (setores, links por papel e perfil ativo), `CartaoAnuncio`, `EtiquetaStatus`. |
 | `lib/db/` | Banco (`index.ts`), banco por requisição para o Next (`requisicao.ts`), executor de migrations (`migracoes.ts`), consultas de leitura (`consultas.ts`), seed (`seed.ts`). |
 | `lib/sessao/` | Cookie assinado (`assinatura.ts`, puro) e helpers do servidor (`index.ts`). |
 | `lib/email/` | Adaptador de e-mail em modo dev (`index.ts`) e templates (`templates.ts`). |
+| `lib/dominio/` | Regras de negócio (uma em cada lugar): `taxa.ts` (F2), `anuncios.ts` (F2). |
 | `lib/formato.ts` | Formatação pt-BR (moeda, %, data). Só apresentação. |
 | `db/migrations/` | SQL versionado `NNN_nome.sql`. |
 | `scripts/` | `migrar.ts`, `seed.ts`, `reset.ts` (rodam direto no Node 24, sem compilar). |
@@ -51,8 +52,9 @@ datas de calendário `AAAA-MM-DD` com **fim exclusivo**.
 `pedidos(anuncio_id, status)`, `pagamentos(pedido_id)`, `bloqueios_calendario(anuncio_id, data_inicio, data_fim)`,
 `emails(criado_em)`.
 
-**Fica para as próximas frentes** (regra num lugar só): cálculo da taxa e arredondamento, transições
-de status do pedido e checagem de sobreposição de datas (com `emTransacao`, que abre `BEGIN IMMEDIATE`).
+**Fica para as próximas frentes** (regra num lugar só): transições de status do pedido e checagem de
+sobreposição de datas (com `emTransacao`, que abre `BEGIN IMMEDIATE`). A taxa e a moderação de
+anúncios já moram em `lib/dominio/` (F2).
 
 ## Funções públicas
 
@@ -96,6 +98,45 @@ desenvolvimento, sem ele, o processo gera um segredo aleatório.
   escrita e devolve `{ id, para, assunto, template }`. `template` e o tipo de `dados` vêm de
   `templatesEmail` (`lib/email/templates.ts`): nova mensagem = nova entrada nesse mapa. Dado variável
   passa por `escaparHtml`. Só existe o modo `EMAIL_MODO=dev`; qualquer outro valor lança.
+
+## Catálogo, anúncios e taxa (F2, #2)
+
+> Atualizado em 2026-12-03 pela frente `front/catalogo-admin`.
+
+### Rotas
+| Rota | Quem | O que faz |
+|---|---|---|
+| `/setor/[slug]` (`?q=`) | todos | Catálogo do setor, só aprovados; busca por título (contém). Slug fora de comida/servicos/aluguel → 404. |
+| `/anuncio/[id]` | todos / dono / admin | Aprovado é público; pendente e rejeitado só para o dono e o admin (os demais recebem 404, igual a inexistente). Botão "Comprar"/"Contratar"/"Reservar" desabilitado ("em breve") até F3/F4. |
+| `/anunciante/anuncios` | anunciante | Os próprios anúncios, com status e motivo da rejeição. |
+| `/anunciante/anuncios/novo` | anunciante | Cria anúncio (entra `pendente`). Quem já publica tem o setor fixo (o do anúncio mais antigo). |
+| `/admin/aprovacoes` | admin | Fila de pendentes; aprovar ou rejeitar (motivo obrigatório, 5–300 caracteres). |
+| `/admin/taxas` | admin | Taxa por setor em bps, de 0 a 3000; grava `atualizado_por`/`atualizado_em`. |
+
+Autorização: toda página e **toda Server Function** (`app/admin/acoes.ts`, `app/anunciante/anuncios/acoes.ts`)
+chama `exigirPapel(...)` antes de ler o formulário; as escritas do domínio conferem o papel de novo no
+banco (segunda barreira). Prova: `tests/autorizacao-admin.test.ts` chama as Server Functions como
+cliente, anunciante e sem sessão.
+
+### `lib/dominio/taxa.ts` — a regra da taxa mora só aqui
+- `calcularTaxa(subtotalCentavos, taxaBps): { taxaCentavos, liquidoCentavos }` — arredondamento
+  **meio para cima no centavo**, com BigInt (exato). `taxa + líquido = subtotal` sempre.
+  Ex.: 1999 × 1250 bps = 249,875 → 250 / 1749. Aceita bps de 0 a 10000 (snapshot do pedido).
+- `TAXA_BPS_MIN` (0), `TAXA_BPS_MAX` (3000), `validarTaxaBps(texto)`, `ehSlugSetor(valor)`.
+- `atualizarTaxaSetor(db, { setor, taxaBps, adminId })` — confere o intervalo, o papel admin e `changes`.
+- `listarTaxasSetores(db)` — taxa, quando e por quem.
+
+### `lib/dominio/anuncios.ts` — F4 e F5 leem anúncios por aqui
+- Tipos `Anuncio`, `StatusAnuncio`; `UNIDADE_POR_SETOR` (comida→item, servicos→hora, aluguel→noite).
+- `transicionarAnuncio(atual, decisao)` — **única** transição: `pendente → aprovado | rejeitado`;
+  rejeitar exige motivo; qualquer outra lança.
+- `podeVerAnuncio(anuncio, usuario)` — regra de visibilidade.
+- `obterAnuncio`, `buscarAnunciosAprovados(db, setor, termo?)`, `listarAnunciosDoAnunciante`,
+  `listarPendentes`, `setorDoAnunciante`.
+- `criarAnuncio(db, anuncianteId, dados)` e `moderarAnuncio(db, anuncioId, adminId, decisao)` —
+  transação única com o e-mail (`anuncio_recebido`, `anuncio_aprovado`, `anuncio_rejeitado`); o
+  UPDATE só casa com `status = 'pendente'` (duas moderações simultâneas não passam as duas).
+- `validarNovoAnuncio`, `lerPrecoEmCentavos("28,90") → 2890` (sem ponto flutuante).
 
 ## Variáveis de ambiente
 Todas em `.env.example` com valor fictício. Sem nenhuma, `npm run dev` funciona (modo simulado).
