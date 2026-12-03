@@ -46,6 +46,18 @@ export const templatesEmail = {
       `Olá, ${dados.nome}. Recebemos o anúncio "${dados.titulo}".`,
       'Ele fica pendente até a aprovação do administrador.',
     ]),
+  // Checkout (F3, #3): enviados na mesma transação que muda o pedido para "pago".
+  pedido_confirmado: (dados: { nome: string; titulo: string; pedidoId: number; total: string }) =>
+    renderizar(`Pedido nº ${dados.pedidoId} confirmado`, [
+      `Olá, ${dados.nome}. Recebemos o pagamento do pedido nº ${dados.pedidoId}.`,
+      `Anúncio: ${dados.titulo}. Total pago: ${dados.total}.`,
+      'Acompanhe seus pedidos na página Meus pedidos.',
+    ]),
+  nova_venda: (dados: { nome: string; titulo: string; pedidoId: number; total: string; liquido: string }) =>
+    renderizar(`Nova venda: pedido nº ${dados.pedidoId}`, [
+      `Olá, ${dados.nome}. O pedido nº ${dados.pedidoId} de "${dados.titulo}" foi pago.`,
+      `Valor da venda: ${dados.total}. Você recebe ${dados.liquido}, já descontada a taxa da plataforma.`,
+    ]),
 } satisfies Record<string, (dados: never) => EmailRenderizado>;
 
 export type NomeTemplate = keyof typeof templatesEmail;
