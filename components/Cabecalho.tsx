@@ -32,6 +32,7 @@ export async function Cabecalho() {
                 <strong>{sessao.usuario.nome}</strong>{' '}
                 <span className="etiqueta">{rotuloPapel(sessao.usuario.papel)}</span>
               </span>
+              {sessao.usuario.papel === 'cliente' ? <Link href="/pedidos">Meus pedidos</Link> : null}
               <Link href="/entrar">Trocar perfil</Link>
               <form action={sair}>
                 <button type="submit" className="botao botao--secundario">

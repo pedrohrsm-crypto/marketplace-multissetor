@@ -14,6 +14,12 @@
   --cor-aviso-fundo: hsl(45 100% 90%);
   --cor-aviso-texto: hsl(35 80% 20%);
   --cor-perigo: hsl(0 70% 38%);
+  --cor-perigo-fundo: hsl(0 80% 95%);
+  --cor-sucesso: hsl(150 60% 24%);
+  --cor-sucesso-fundo: hsl(150 50% 92%);
+  /* QR fictício: contraste de papel nos dois temas. */
+  --cor-qr-fundo: hsl(0 0% 100%);
+  --cor-qr-celula: hsl(0 0% 8%);
   /* E-mail renderizado sem estilo próprio: fundo de papel nos dois temas. */
   --cor-previa-email: hsl(0 0% 100%);
 
@@ -42,6 +48,8 @@
   --borda: 0.0625rem;
   --largura-max: 72rem;
   --altura-placeholder: 6rem;
+  --lado-qr: 10rem;
+  --largura-formulario: 32rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -60,6 +68,11 @@
     --cor-aviso-fundo: hsl(40 50% 18%);
     --cor-aviso-texto: hsl(45 90% 82%);
     --cor-perigo: hsl(0 80% 72%);
+    --cor-perigo-fundo: hsl(0 35% 18%);
+    --cor-sucesso: hsl(150 50% 62%);
+    --cor-sucesso-fundo: hsl(150 30% 16%);
+    --cor-qr-fundo: hsl(0 0% 96%);
+    --cor-qr-celula: hsl(0 0% 8%);
     --cor-previa-email: hsl(0 0% 96%);
 
     --cor-setor-comida: hsl(18 85% 70%);
@@ -379,4 +392,131 @@ h3 {
 .dados dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+/* Checkout, pagamento simulado e pedidos (F3) */
+.checkout,
+.pagamento-simulado {
+  height: auto;
+  margin-bottom: var(--espaco-6);
+}
+
+.formulario {
+  display: grid;
+  gap: var(--espaco-4);
+  max-width: var(--largura-formulario);
+}
+
+.campo {
+  display: grid;
+  gap: var(--espaco-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.campo > span,
+.campo > legend {
+  font-weight: 600;
+  padding: 0;
+}
+
+.campo input[type='number'],
+.campo input[type='text'] {
+  font: inherit;
+  padding: var(--espaco-2) var(--espaco-3);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  width: 100%;
+  max-width: 100%;
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-3);
+  align-items: center;
+}
+
+.botao--perigo {
+  background: transparent;
+  border-color: var(--cor-perigo);
+  color: var(--cor-perigo);
+}
+
+.alerta {
+  background: var(--cor-perigo-fundo);
+  color: var(--cor-perigo);
+  padding: var(--espaco-2) var(--espaco-4);
+  border-radius: var(--raio);
+}
+
+.aviso-bloco {
+  background: var(--cor-aviso-fundo);
+  color: var(--cor-aviso-texto);
+  padding: var(--espaco-3) var(--espaco-4);
+  border-radius: var(--raio);
+}
+
+.pix-simulado {
+  display: grid;
+  gap: var(--espaco-3);
+  justify-items: start;
+}
+
+.qr-ficticio {
+  width: var(--lado-qr);
+  height: var(--lado-qr);
+  max-width: 100%;
+  color: var(--cor-qr-celula);
+  fill: currentColor;
+  border: calc(var(--borda) * 8) solid var(--cor-qr-fundo);
+  border-radius: var(--raio);
+}
+
+.qr-ficticio__fundo {
+  fill: var(--cor-qr-fundo);
+}
+
+.lista-pedidos {
+  display: grid;
+  gap: var(--espaco-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pedido[aria-current='true'] {
+  border-color: var(--cor-primaria);
+  box-shadow: inset 0 0 0 var(--borda) var(--cor-primaria);
+}
+
+.etiqueta--pago {
+  background: var(--cor-sucesso-fundo);
+  color: var(--cor-sucesso);
+}
+
+.etiqueta--cancelado,
+.etiqueta--expirado {
+  background: var(--cor-perigo-fundo);
+  color: var(--cor-perigo);
+}
+
+.etiqueta--aguardando_pagamento {
+  background: var(--cor-aviso-fundo);
+  color: var(--cor-aviso-texto);
+}
+
+/* Data e valor quebram no espaço, não no meio do número. */
+.pedido .dados dd {
+  overflow-wrap: break-word;
 }
