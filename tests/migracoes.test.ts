@@ -9,6 +9,7 @@ import { contar } from './ajuda.ts';
 const TABELAS_DO_MVP = [
   'anuncios',
   'bloqueios_calendario',
+  'cobrancas_simuladas',
   'emails',
   'eventos_webhook',
   'migracoes',
