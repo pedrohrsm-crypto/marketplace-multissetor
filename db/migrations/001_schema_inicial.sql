@@ -42,7 +42,8 @@ CREATE TABLE anuncios (
   -- Rejeitado sempre tem motivo; os demais não.
   CHECK ((status = 'rejeitado') = (motivo_rejeicao IS NOT NULL)),
   -- Aprovado ou rejeitado registra quem moderou e quando.
-  CHECK ((status = 'pendente') = (moderado_em IS NULL))
+  CHECK ((status = 'pendente') = (moderado_em IS NULL)),
+  CHECK ((status = 'pendente') = (moderado_por IS NULL))
 ) STRICT;
 
 CREATE INDEX idx_anuncios_setor_status ON anuncios (setor, status);
@@ -68,6 +69,8 @@ CREATE TABLE pedidos (
   pago_em           TEXT,
   -- Datas só em aluguel e sempre em par, com fim exclusivo depois do início.
   CHECK ((data_inicio IS NULL) = (data_fim IS NULL)),
+  -- Só datas reais em 'AAAA-MM-DD' (a comparação de texto depende desse formato).
+  CHECK (data_inicio IS NULL OR (date(data_inicio) IS data_inicio AND date(data_fim) IS data_fim)),
   CHECK (data_inicio IS NULL OR data_fim > data_inicio),
   -- A taxa nunca cria nem some com dinheiro.
   CHECK (taxa_centavos + liquido_centavos = subtotal_centavos),
@@ -112,6 +115,8 @@ CREATE TABLE bloqueios_calendario (
   motivo      TEXT    NOT NULL CHECK (motivo IN ('reserva', 'manual')),
   pedido_id   INTEGER REFERENCES pedidos (id),
   criado_em   TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  -- Só datas reais em 'AAAA-MM-DD' (a comparação de texto depende desse formato).
+  CHECK (date(data_inicio) IS data_inicio AND date(data_fim) IS data_fim),
   CHECK (data_fim > data_inicio),
   -- Reserva aponta para o pedido; bloqueio manual não.
   CHECK ((motivo = 'reserva') = (pedido_id IS NOT NULL))

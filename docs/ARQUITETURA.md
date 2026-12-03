@@ -8,7 +8,7 @@
 |---|---|
 | `app/` | Rotas (App Router): `/`, `/entrar`, `/dev/emails`, `/dev/emails/[id]`; `acoes-sessao.ts` (Server Functions de entrar/sair); `forbidden.tsx` (403); `globals.css` (tokens). |
 | `components/` | `Cabecalho` (setores + perfil ativo). |
-| `lib/db/` | Banco (`index.ts`), executor de migrations (`migracoes.ts`), consultas de leitura (`consultas.ts`), seed (`seed.ts`). |
+| `lib/db/` | Banco (`index.ts`), banco por requisição para o Next (`requisicao.ts`), executor de migrations (`migracoes.ts`), consultas de leitura (`consultas.ts`), seed (`seed.ts`). |
 | `lib/sessao/` | Cookie assinado (`assinatura.ts`, puro) e helpers do servidor (`index.ts`). |
 | `lib/email/` | Adaptador de e-mail em modo dev (`index.ts`) e templates (`templates.ts`). |
 | `lib/formato.ts` | Formatação pt-BR (moeda, %, data). Só apresentação. |
@@ -25,9 +25,11 @@ roda TypeScript por remoção de tipos, então só sintaxe apagável (`erasableS
 - Arquivo em `DATABASE_PATH` (padrão `./data/marketplace.db`); testes usam `:memory:`.
 - `npm run db:reset` apaga o arquivo, aplica todas as migrations e semeia. `db:migrar` aplica só as
   pendentes; `db:seed` semeia um banco migrado **vazio** (recusa banco com dados).
-- O app **não migra sozinho**: `obterBanco()` lança com instrução se a tabela `migracoes` não existe.
+- O app **não migra sozinho**: `obterBanco()` lança com instrução se o arquivo não existe (sem
+  criá-lo) ou se a versão em `migracoes` difere de `VERSAO_SCHEMA`.
 - Nova mudança de schema = novo arquivo `db/migrations/002_<nome>.sql` (numeração contínua; o
-  executor recusa buraco ou repetição). Cada migration roda numa transação e fica em `migracoes`.
+  executor recusa buraco ou repetição) **e** `VERSAO_SCHEMA` em `lib/db/index.ts` sobe junto (um
+  teste confere). Cada migration roda numa transação e fica em `migracoes`.
 
 ### Schema (001_schema_inicial)
 
@@ -38,11 +40,11 @@ datas de calendário `AAAA-MM-DD` com **fim exclusivo**.
 |---|---|---|
 | `usuarios` | `nome`, `email`, `papel` | e-mail único e só `@….test`; papel ∈ cliente/anunciante/admin |
 | `setores` | `slug` (PK), `nome`, `taxa_bps`, `atualizado_em`, `atualizado_por` | slug ∈ comida/servicos/aluguel; 0 ≤ taxa ≤ 10000 |
-| `anuncios` | `anunciante_id`, `setor`, `titulo`, `descricao`, `preco_centavos`, `unidade`, `imagem`, `status`, `motivo_rejeicao`, `moderado_em`, `moderado_por`, `criado_em`, `atualizado_em` | preço > 0; aluguel ⇔ `noite`; rejeitado ⇔ tem motivo; pendente ⇔ sem `moderado_em` |
-| `pedidos` | `cliente_id`, `anuncio_id`, `quantidade`, `data_inicio`, `data_fim`, `subtotal_centavos`, `taxa_bps` (snapshot), `taxa_centavos`, `liquido_centavos`, `status`, `metodo`, `expira_em`, `pago_em` | datas em par e fim > início; `taxa + líquido = subtotal`; pago ⇔ `pago_em` |
+| `anuncios` | `anunciante_id`, `setor`, `titulo`, `descricao`, `preco_centavos`, `unidade`, `imagem`, `status`, `motivo_rejeicao`, `moderado_em`, `moderado_por`, `criado_em`, `atualizado_em` | preço > 0; aluguel ⇔ `noite`; rejeitado ⇔ tem motivo; pendente ⇔ sem `moderado_em` e sem `moderado_por` |
+| `pedidos` | `cliente_id`, `anuncio_id`, `quantidade`, `data_inicio`, `data_fim`, `subtotal_centavos`, `taxa_bps` (snapshot), `taxa_centavos`, `liquido_centavos`, `status`, `metodo`, `expira_em`, `pago_em` | datas reais `AAAA-MM-DD`, em par e fim > início; `taxa + líquido = subtotal`; pago ⇔ `pago_em` |
 | `pagamentos` | `pedido_id`, `provedor`, `provedor_pagamento_id`, `status`, `valor_centavos` | único por (provedor, id no provedor) |
 | `eventos_webhook` | `provedor`, `evento_id`, `tipo`, `payload`, `recebido_em`, `processado_em` | **único por (provedor, evento_id)** — base da idempotência |
-| `bloqueios_calendario` | `anuncio_id`, `data_inicio`, `data_fim`, `motivo`, `pedido_id` | fim > início; reserva ⇔ tem pedido |
+| `bloqueios_calendario` | `anuncio_id`, `data_inicio`, `data_fim`, `motivo`, `pedido_id` | datas reais `AAAA-MM-DD`; fim > início; reserva ⇔ tem pedido |
 | `emails` | `para`, `assunto`, `html`, `texto`, `template`, `criado_em` | destinatário só `@….test` |
 
 Índices: `anuncios(setor, status)`, `anuncios(anunciante_id, status)`, `pedidos(cliente_id, criado_em)`,
@@ -54,12 +56,19 @@ de status do pedido e checagem de sobreposição de datas (com `emTransacao`, qu
 
 ## Funções públicas
 
+### `lib/db/requisicao.ts` (telas, componentes, Server Functions)
+- `bancoDaRequisicao(): Promise<Banco>` — `await connection()` e depois `obterBanco()`. O driver é
+  síncrono: sem isso o Next executa a consulta no build (quebrou o CI do PR #11). Em `app/` e
+  `components/` a regra `no-restricted-imports` do ESLint proíbe importar `obterBanco`/`abrirBanco`.
+
 ### `lib/db/index.ts`
-- `obterBanco(): Banco` — conexão compartilhada do processo (o app usa esta).
+- `obterBanco(): Banco` — conexão compartilhada do processo (scripts e `bancoDaRequisicao`).
+- `VERSAO_SCHEMA`, `versaoDoSchema(db)` — versão esperada pelo código e a registrada no banco.
 - `abrirBanco(caminho?)` — conexão nova (`:memory:` em teste), com `foreign_keys = ON`.
 - `exigirMudancas(resultado, esperado, contexto)` — lança se `changes` ≠ esperado. **Toda escrita usa.**
 - `inserir(db, sql, parametros, contexto): number` — `INSERT` + `exigirMudancas(…, 1)`; devolve o id.
-- `emTransacao(db, fn)` — `BEGIN IMMEDIATE` / `COMMIT`, `ROLLBACK` em erro; reentrante.
+- `emTransacao(db, fn)` — `BEGIN IMMEDIATE` / `COMMIT`, `ROLLBACK` em erro. Chamada aninhada abre
+  `SAVEPOINT`: o erro da interna desfaz só a parte dela, mesmo se a externa capturar e seguir.
 
 ### `lib/db/migracoes.ts`
 - `aplicarMigracoes(db, pasta?) : string[]` e `listarMigracoes(pasta?)`.
@@ -76,9 +85,10 @@ de status do pedido e checagem de sobreposição de datas (com `emTransacao`, qu
   `forbidden()` (403, `experimental.authInterrupts`). Chamar no caminho de renderização.
 - `iniciarSessao(usuarioId)` / `encerrarSessao()` — só em Server Function ou Route Handler.
 
-Cookie `sessao_demo`: `httpOnly`, `SameSite=Lax`, `Secure` quando `APP_URL` é https, 7 dias.
+Cookie `sessao_demo`: `httpOnly`, `SameSite=Lax`, 7 dias; `Secure` quando `APP_URL` é https (sem
+`APP_URL`, em produção). Sem revogação no servidor: "Sair" apaga o cookie do navegador.
 Valor = `base64url(JSON {u, t}).base64url(HMAC-SHA256)`, conferido em tempo constante
-(`lib/sessao/assinatura.ts`). `SESSION_SECRET` (≥ 32 caracteres) é obrigatório em produção; em
+(`lib/sessao/assinatura.ts`). Payload ilegível com assinatura válida lança (não é adulteração). `SESSION_SECRET` (≥ 32 caracteres) é obrigatório em produção; em
 desenvolvimento, sem ele, o processo gera um segredo aleatório.
 
 ### `lib/email/index.ts`

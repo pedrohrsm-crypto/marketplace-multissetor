@@ -1,12 +1,18 @@
 // Acesso ao banco SQLite local pelo módulo nativo node:sqlite (sem dependência nativa).
 // Usado pelo app (Next), pelos scripts (node scripts/*.ts) e pelos testes (Vitest).
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync, type StatementResultingChanges } from 'node:sqlite';
 
 export type Banco = DatabaseSync;
 
 export const CAMINHO_PADRAO_BANCO = './data/marketplace.db';
+
+/**
+ * Versão de schema que este código espera (= número da última migration em db/migrations).
+ * Toda migration nova sobe esta constante; tests/migracoes.test.ts confere a igualdade.
+ */
+export const VERSAO_SCHEMA = 1;
 
 /** Caminho do arquivo do banco: `DATABASE_PATH` ou `./data/marketplace.db`. */
 export function caminhoDoBanco(): string {
@@ -33,8 +39,9 @@ const globalComBanco = globalThis as typeof globalThis & {
 };
 
 /**
- * Conexão compartilhada do processo (o app usa esta). Confere que as migrations já rodaram:
+ * Conexão compartilhada do processo. Confere que o arquivo existe e está na `VERSAO_SCHEMA`:
  * o app não migra sozinho — `npm run db:reset` (ou `db:migrar`) prepara o arquivo.
+ * Telas e componentes usam `bancoDaRequisicao()` (lib/db/requisicao.ts), que chama esta.
  */
 export function obterBanco(): Banco {
   const caminho = caminhoDoBanco();
@@ -42,18 +49,30 @@ export function obterBanco(): Banco {
   if (atual && atual.caminho === caminho && atual.db.isOpen) {
     return atual.db;
   }
+  if (caminho !== ':memory:' && !existsSync(caminho)) {
+    // Não abre (abrir criaria um arquivo vazio que confunde o db:seed depois).
+    throw new Error(`Banco "${caminho}" não existe. Rode "npm run db:reset" (migra e semeia).`);
+  }
   const db = abrirBanco(caminho);
-  const tabela = db
-    .prepare("SELECT 1 AS existe FROM sqlite_master WHERE type = 'table' AND name = 'migracoes'")
-    .get();
-  if (!tabela) {
+  const versao = versaoDoSchema(db);
+  if (versao !== VERSAO_SCHEMA) {
     db.close();
     throw new Error(
-      `Banco em "${caminho}" sem migrations aplicadas. Rode "npm run db:reset" (migra e semeia).`,
+      `Banco "${caminho}" na versão de schema ${versao}, o código espera ${VERSAO_SCHEMA}. ` +
+        'Rode "npm run db:migrar" (ou "npm run db:reset" para recriar com o seed).',
     );
   }
   globalComBanco.__bancoMarketplace = { caminho, db };
   return db;
+}
+
+/** Maior versão registrada em `migracoes`, ou 0 se a tabela não existe. */
+export function versaoDoSchema(db: Banco): number {
+  const tabela = db
+    .prepare("SELECT 1 AS existe FROM sqlite_master WHERE type = 'table' AND name = 'migracoes'")
+    .get();
+  if (!tabela) return 0;
+  return Number(db.prepare('SELECT coalesce(max(versao), 0) AS v FROM migracoes').get()?.v ?? 0);
 }
 
 /**
@@ -83,13 +102,30 @@ export function inserir(
   return Number(resultado.lastInsertRowid);
 }
 
+const profundidadeSavepoint = new WeakMap<Banco, number>();
+
 /**
- * Executa `fn` numa transação (`BEGIN IMMEDIATE` por padrão, que já reserva a escrita).
- * Se já houver transação aberta, roda dentro dela. Qualquer erro desfaz tudo e é relançado.
+ * Executa `fn` numa transação `BEGIN IMMEDIATE` (já reserva a escrita).
+ * Chamada aninhada abre um SAVEPOINT: o erro da interna desfaz só a parte dela, mesmo
+ * que a externa capture o erro e siga. Qualquer erro é relançado.
  */
 export function emTransacao<T>(db: Banco, fn: () => T): T {
   if (db.isTransaction) {
-    return fn();
+    const nivel = (profundidadeSavepoint.get(db) ?? 0) + 1;
+    profundidadeSavepoint.set(db, nivel);
+    const nome = `sp_${nivel}`;
+    db.exec(`SAVEPOINT ${nome};`);
+    try {
+      const resultado = fn();
+      db.exec(`RELEASE ${nome};`);
+      return resultado;
+    } catch (erro) {
+      db.exec(`ROLLBACK TO ${nome};`);
+      db.exec(`RELEASE ${nome};`);
+      throw erro;
+    } finally {
+      profundidadeSavepoint.set(db, nivel - 1);
+    }
   }
   db.exec('BEGIN IMMEDIATE;');
   try {

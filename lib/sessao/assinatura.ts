@@ -48,8 +48,10 @@ export function verificarSessao(
   let bruto: unknown;
   try {
     bruto = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-  } catch {
-    return null;
+  } catch (erro) {
+    // A assinatura confere, então o payload veio de quem tem o segredo: JSON inválido aqui
+    // é defeito nosso (ou segredo vazado), não cookie adulterado. Não engolir.
+    throw new Error('Cookie de sessão com assinatura válida e payload ilegível.', { cause: erro });
   }
   if (typeof bruto !== 'object' || bruto === null) return null;
   const { u, t } = bruto as { u?: unknown; t?: unknown };

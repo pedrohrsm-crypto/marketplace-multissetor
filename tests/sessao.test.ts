@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   assinarSessao,
@@ -58,6 +59,12 @@ describe('cookie de sessão assinado', () => {
     const valor = assinarSessao({ usuarioId: 1, emitidaEm: AGORA }, SEGREDO);
     const comPayloadRuim = `${payload}.${valor.split('.')[1]}`;
     expect(verificarSessao(comPayloadRuim, SEGREDO, AGORA)).toBeNull();
+  });
+
+  it('lança (não engole) payload ilegível com assinatura válida', () => {
+    const payload = Buffer.from('não é json').toString('base64url');
+    const assinatura = createHmac('sha256', SEGREDO).update(payload).digest('base64url');
+    expect(() => verificarSessao(`${payload}.${assinatura}`, SEGREDO, AGORA)).toThrow(/payload ilegível/);
   });
 
   it('exige SESSION_SECRET em produção e com tamanho mínimo', () => {

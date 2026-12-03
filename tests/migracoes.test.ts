@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { abrirBanco } from '../lib/db/index.ts';
+import { abrirBanco, VERSAO_SCHEMA, versaoDoSchema } from '../lib/db/index.ts';
 import { aplicarMigracoes, listarMigracoes } from '../lib/db/migracoes.ts';
 import { contar } from './ajuda.ts';
 
@@ -29,6 +29,14 @@ describe('migrations', () => {
       .map((linha) => linha.name);
     expect(tabelas).toEqual(TABELAS_DO_MVP);
     expect(contar(db, 'SELECT count(*) AS n FROM migracoes')).toBe(aplicadas.length);
+  });
+
+  it('VERSAO_SCHEMA acompanha a última migration da pasta', () => {
+    expect(VERSAO_SCHEMA).toBe(listarMigracoes().length);
+    const db = abrirBanco(':memory:');
+    expect(versaoDoSchema(db)).toBe(0);
+    aplicarMigracoes(db);
+    expect(versaoDoSchema(db)).toBe(VERSAO_SCHEMA);
   });
 
   it('é idempotente: rodar de novo não aplica nada', () => {

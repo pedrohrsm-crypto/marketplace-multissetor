@@ -64,4 +64,26 @@ describe('restrições do schema', () => {
         .run(),
     ).toThrow(/CHECK/);
   });
+
+  it('recusa datas inexistentes ou fora do formato AAAA-MM-DD', () => {
+    const db = bancoMigrado();
+    semear(db);
+    const sql =
+      "INSERT INTO bloqueios_calendario (anuncio_id, data_inicio, data_fim, motivo) VALUES (9, ?, ?, 'manual')";
+    expect(() => db.prepare(sql).run('2027-02-30', '2027-03-02')).toThrow(/CHECK/);
+    expect(() => db.prepare(sql).run('2027-1-9', '2027-1-10')).toThrow(/CHECK/);
+    expect(db.prepare(sql).run('2027-03-01', '2027-03-03').changes).toBe(1);
+  });
+
+  it('recusa anúncio moderado sem registrar quem moderou', () => {
+    const db = bancoMigrado();
+    semear(db);
+    expect(() =>
+      db
+        .prepare(
+          "UPDATE anuncios SET status = 'aprovado', moderado_em = '2026-12-03T00:00:00.000Z', moderado_por = NULL WHERE status = 'pendente'",
+        )
+        .run(),
+    ).toThrow(/CHECK/);
+  });
 });

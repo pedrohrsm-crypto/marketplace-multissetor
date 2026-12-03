@@ -4,6 +4,7 @@
 import { enviarEmail } from '../email/index.ts';
 import { emTransacao, inserir, type Banco } from './index.ts';
 import type { Papel, SlugSetor, Unidade } from './consultas.ts';
+import { rotuloPapel } from '../formato.ts';
 
 type UsuarioSeed = { chave: string; nome: string; email: string; papel: Papel };
 type AnuncioSeed = {
@@ -140,7 +141,7 @@ export function semear(db: Banco): ResumoSeed {
     // Caixa de saída começa com as boas-vindas de cada perfil (demonstra /dev/emails).
     for (const usuario of USUARIOS_SEED) {
       enviarEmail(
-        { para: usuario.email, template: 'boas_vindas', dados: { nome: usuario.nome, papel: usuario.papel } },
+        { para: usuario.email, template: 'boas_vindas', dados: { nome: usuario.nome, papel: rotuloPapel(usuario.papel) } },
         db,
       );
     }
