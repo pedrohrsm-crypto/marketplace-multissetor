@@ -1,0 +1,382 @@
+/* Tokens de tema. Toda cor do app vem daqui, com par claro/escuro; tamanhos em rem. */
+:root {
+  color-scheme: light;
+
+  --cor-fundo: hsl(40 33% 98%);
+  --cor-superficie: hsl(0 0% 100%);
+  --cor-superficie-alt: hsl(40 20% 94%);
+  --cor-texto: hsl(220 20% 14%);
+  --cor-texto-suave: hsl(220 10% 36%);
+  --cor-borda: hsl(220 12% 82%);
+  --cor-primaria: hsl(168 76% 24%);
+  --cor-primaria-texto: hsl(0 0% 100%);
+  --cor-foco: hsl(212 90% 42%);
+  --cor-aviso-fundo: hsl(45 100% 90%);
+  --cor-aviso-texto: hsl(35 80% 20%);
+  --cor-perigo: hsl(0 70% 38%);
+  /* E-mail renderizado sem estilo próprio: fundo de papel nos dois temas. */
+  --cor-previa-email: hsl(0 0% 100%);
+
+  --cor-setor-comida: hsl(18 80% 40%);
+  --cor-setor-servicos: hsl(212 70% 38%);
+  --cor-setor-aluguel: hsl(150 55% 28%);
+  --cor-setor-fundo-comida: hsl(18 80% 94%);
+  --cor-setor-fundo-servicos: hsl(212 70% 94%);
+  --cor-setor-fundo-aluguel: hsl(150 45% 92%);
+
+  --fonte-base: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fonte-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --texto-pequeno: 0.875rem;
+  --texto-base: 1rem;
+  --texto-medio: 1.25rem;
+  --texto-grande: 1.75rem;
+
+  --espaco-1: 0.25rem;
+  --espaco-2: 0.5rem;
+  --espaco-3: 0.75rem;
+  --espaco-4: 1rem;
+  --espaco-6: 1.5rem;
+  --espaco-8: 2rem;
+
+  --raio: 0.5rem;
+  --borda: 0.0625rem;
+  --largura-max: 72rem;
+  --altura-placeholder: 6rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --cor-fundo: hsl(222 22% 10%);
+    --cor-superficie: hsl(222 18% 14%);
+    --cor-superficie-alt: hsl(222 16% 19%);
+    --cor-texto: hsl(40 20% 94%);
+    --cor-texto-suave: hsl(220 12% 72%);
+    --cor-borda: hsl(222 12% 30%);
+    --cor-primaria: hsl(168 60% 52%);
+    --cor-primaria-texto: hsl(222 30% 8%);
+    --cor-foco: hsl(212 95% 70%);
+    --cor-aviso-fundo: hsl(40 50% 18%);
+    --cor-aviso-texto: hsl(45 90% 82%);
+    --cor-perigo: hsl(0 80% 72%);
+    --cor-previa-email: hsl(0 0% 96%);
+
+    --cor-setor-comida: hsl(18 85% 70%);
+    --cor-setor-servicos: hsl(212 85% 74%);
+    --cor-setor-aluguel: hsl(150 50% 62%);
+    --cor-setor-fundo-comida: hsl(18 35% 20%);
+    --cor-setor-fundo-servicos: hsl(212 35% 20%);
+    --cor-setor-fundo-aluguel: hsl(150 30% 17%);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: var(--fonte-base);
+  font-size: var(--texto-base);
+  line-height: 1.5;
+}
+
+a {
+  color: var(--cor-primaria);
+}
+
+:focus-visible {
+  outline: calc(var(--borda) * 3) solid var(--cor-foco);
+  outline-offset: calc(var(--borda) * 2);
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.25;
+  margin: 0 0 var(--espaco-3);
+}
+
+h1 {
+  font-size: var(--texto-grande);
+}
+
+h2 {
+  font-size: var(--texto-medio);
+}
+
+h3 {
+  font-size: var(--texto-base);
+}
+
+.conteudo {
+  max-width: var(--largura-max);
+  margin: 0 auto;
+  padding: var(--espaco-6) var(--espaco-4) var(--espaco-8);
+}
+
+/* Cabeçalho */
+.cabecalho {
+  background: var(--cor-superficie);
+  border-bottom: var(--borda) solid var(--cor-borda);
+}
+
+.cabecalho__interno {
+  max-width: var(--largura-max);
+  margin: 0 auto;
+  padding: var(--espaco-3) var(--espaco-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-3) var(--espaco-6);
+}
+
+.marca {
+  font-weight: 700;
+  font-size: var(--texto-medio);
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.navegacao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2) var(--espaco-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.perfil {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2) var(--espaco-3);
+  font-size: var(--texto-pequeno);
+}
+
+.etiqueta {
+  display: inline-block;
+  padding: 0 var(--espaco-2);
+  border-radius: var(--raio);
+  background: var(--cor-superficie-alt);
+  color: var(--cor-texto);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+}
+
+/* Botões */
+.botao {
+  display: inline-block;
+  padding: var(--espaco-2) var(--espaco-4);
+  border: var(--borda) solid var(--cor-primaria);
+  border-radius: var(--raio);
+  background: var(--cor-primaria);
+  color: var(--cor-primaria-texto);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.botao--secundario {
+  background: transparent;
+  color: var(--cor-primaria);
+}
+
+/* Faixa de aviso (demonstração) */
+.aviso {
+  background: var(--cor-aviso-fundo);
+  color: var(--cor-aviso-texto);
+  padding: var(--espaco-2) var(--espaco-4);
+  font-size: var(--texto-pequeno);
+  text-align: center;
+}
+
+/* Setores e anúncios */
+.setores {
+  display: grid;
+  gap: var(--espaco-8);
+}
+
+.setor {
+  scroll-margin-top: var(--espaco-4);
+}
+
+.setor__cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espaco-2);
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: var(--espaco-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cartao {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--cor-superficie);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio);
+  overflow: hidden;
+}
+
+.cartao__imagem {
+  height: var(--altura-placeholder);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+.cartao__imagem--comida {
+  background: var(--cor-setor-fundo-comida);
+  color: var(--cor-setor-comida);
+}
+
+.cartao__imagem--servicos {
+  background: var(--cor-setor-fundo-servicos);
+  color: var(--cor-setor-servicos);
+}
+
+.cartao__imagem--aluguel {
+  background: var(--cor-setor-fundo-aluguel);
+  color: var(--cor-setor-aluguel);
+}
+
+.cartao__corpo {
+  padding: var(--espaco-3) var(--espaco-4) var(--espaco-4);
+  display: grid;
+  gap: var(--espaco-2);
+}
+
+.cartao__corpo p {
+  margin: 0;
+}
+
+.suave {
+  color: var(--cor-texto-suave);
+}
+
+.preco {
+  font-weight: 700;
+}
+
+/* Entrar */
+.perfis {
+  display: grid;
+  gap: var(--espaco-6);
+}
+
+.lista-perfis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: var(--espaco-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-perfis li,
+.lista-perfis form {
+  min-width: 0;
+  height: 100%;
+}
+
+.perfil-opcao {
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  padding: var(--espaco-3) var(--espaco-4);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio);
+  font: inherit;
+  cursor: pointer;
+}
+
+.perfil-opcao[aria-current='true'] {
+  border-color: var(--cor-primaria);
+  box-shadow: inset 0 0 0 var(--borda) var(--cor-primaria);
+}
+
+.perfil-opcao strong {
+  display: block;
+}
+
+.perfil-opcao span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+/* Caixa de saída */
+.tabela-rolavel {
+  overflow-x: auto;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--cor-superficie);
+}
+
+.tabela th,
+.tabela td {
+  text-align: left;
+  padding: var(--espaco-2) var(--espaco-3);
+  border-bottom: var(--borda) solid var(--cor-borda);
+  vertical-align: top;
+}
+
+.previa-email {
+  width: 100%;
+  min-height: 20rem;
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-previa-email);
+  color-scheme: light;
+}
+
+.texto-puro {
+  white-space: pre-wrap;
+  font-family: var(--fonte-mono);
+  font-size: var(--texto-pequeno);
+  background: var(--cor-superficie-alt);
+  padding: var(--espaco-3);
+  border-radius: var(--raio);
+  overflow-x: auto;
+}
+
+.dados {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--espaco-1) var(--espaco-4);
+}
+
+.dados dt {
+  font-weight: 600;
+}
+
+.dados dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
