@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import { listarAnunciosAprovados, listarSetores } from '@/lib/db/consultas.ts';
-import { obterBanco } from '@/lib/db/index.ts';
+import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
 import { formatarBps, formatarCentavos, rotuloUnidade } from '@/lib/formato.ts';
 
 const ANUNCIOS_POR_SETOR = 6;
 
-export default function PaginaInicial() {
-  const db = obterBanco();
+export default async function PaginaInicial() {
+  const db = await bancoDaRequisicao();
   const setores = listarSetores(db).map((setor) => ({
     ...setor,
     anuncios: listarAnunciosAprovados(db, setor.slug, ANUNCIOS_POR_SETOR),

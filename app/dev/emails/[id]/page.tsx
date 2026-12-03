@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { obterEmail } from '@/lib/db/consultas.ts';
-import { obterBanco } from '@/lib/db/index.ts';
+import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
 import { formatarDataHora } from '@/lib/formato.ts';
 
 export default async function PaginaEmail({ params }: PageProps<'/dev/emails/[id]'>) {
   const { id } = await params;
   const numero = Number(id);
   if (!/^\d+$/.test(id) || !Number.isSafeInteger(numero)) notFound();
-  const email = obterEmail(obterBanco(), numero);
+  const email = obterEmail(await bancoDaRequisicao(), numero);
   if (!email) notFound();
 
   return (

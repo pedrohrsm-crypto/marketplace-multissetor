@@ -2,7 +2,7 @@
 // Só para Server Components, Server Functions e Route Handlers (usa next/headers).
 import { cookies } from 'next/headers';
 import { forbidden, redirect } from 'next/navigation';
-import { obterBanco } from '../db/index.ts';
+import { bancoDaRequisicao } from '../db/requisicao.ts';
 import { obterUsuario, type Papel, type Usuario } from '../db/consultas.ts';
 import {
   assinarSessao,
@@ -19,7 +19,7 @@ export async function obterSessao(): Promise<Sessao | null> {
   const loja = await cookies();
   const dados = verificarSessao(loja.get(NOME_COOKIE_SESSAO)?.value, obterSegredoSessao());
   if (!dados) return null;
-  const usuario = obterUsuario(obterBanco(), dados.usuarioId);
+  const usuario = obterUsuario(await bancoDaRequisicao(), dados.usuarioId);
   if (!usuario) return null;
   return { usuario, emitidaEm: dados.emitidaEm };
 }
@@ -35,8 +35,14 @@ export async function exigirPapel(...papeis: [Papel, ...Papel[]]): Promise<Sessa
   return sessao;
 }
 
+/**
+ * `Secure` segue o esquema de `APP_URL`; sem ela, liga em produção.
+ * (O e2e roda `next start` em http://localhost com APP_URL http, por isso não basta NODE_ENV.)
+ */
 function cookieSeguro(): boolean {
-  return (process.env.APP_URL ?? '').startsWith('https://');
+  const url = process.env.APP_URL?.trim();
+  if (url) return url.startsWith('https://');
+  return process.env.NODE_ENV === 'production';
 }
 
 /** Abre a sessão do usuário (só em Server Function ou Route Handler). */
@@ -55,7 +61,11 @@ export async function iniciarSessao(usuarioId: number): Promise<void> {
   });
 }
 
-/** Encerra a sessão (só em Server Function ou Route Handler). */
+/**
+ * Encerra a sessão no navegador (só em Server Function ou Route Handler).
+ * Sem revogação no servidor: um valor copiado antes do "Sair" vale até vencer (7 dias).
+ * Aceito para o login de demonstração, que não protege dado real.
+ */
 export async function encerrarSessao(): Promise<void> {
   const loja = await cookies();
   loja.delete(NOME_COOKIE_SESSAO);

@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { sair } from '@/app/acoes-sessao';
 import { listarSetores } from '@/lib/db/consultas.ts';
-import { obterBanco } from '@/lib/db/index.ts';
+import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
 import { rotuloPapel } from '@/lib/formato.ts';
 import { obterSessao } from '@/lib/sessao/index.ts';
 
 export async function Cabecalho() {
   const sessao = await obterSessao();
-  const setores = listarSetores(obterBanco());
+  const setores = listarSetores(await bancoDaRequisicao());
 
   return (
     <header className="cabecalho">

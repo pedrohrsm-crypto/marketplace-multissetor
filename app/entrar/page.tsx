@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { entrarComo } from '@/app/acoes-sessao';
 import { listarUsuarios, PAPEIS, type Papel } from '@/lib/db/consultas.ts';
-import { obterBanco } from '@/lib/db/index.ts';
+import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
 import { rotuloPapel } from '@/lib/formato.ts';
 import { obterSessao } from '@/lib/sessao/index.ts';
 
@@ -16,7 +16,7 @@ const descricaoPapel: Record<Papel, string> = {
 export default async function PaginaEntrar({ searchParams }: PageProps<'/entrar'>) {
   const { erro } = await searchParams;
   const sessao = await obterSessao();
-  const usuarios = listarUsuarios(obterBanco());
+  const usuarios = listarUsuarios(await bancoDaRequisicao());
 
   return (
     <>

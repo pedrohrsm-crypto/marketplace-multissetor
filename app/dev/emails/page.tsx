@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { listarEmails } from '@/lib/db/consultas.ts';
-import { obterBanco } from '@/lib/db/index.ts';
+import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
 import { formatarDataHora } from '@/lib/formato.ts';
 
 export const metadata: Metadata = { title: 'Caixa de saída de desenvolvimento' };
 
-export default function PaginaEmails() {
-  const emails = listarEmails(obterBanco());
+export default async function PaginaEmails() {
+  const emails = listarEmails(await bancoDaRequisicao());
 
   return (
     <>
