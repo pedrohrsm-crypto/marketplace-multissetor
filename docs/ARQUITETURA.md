@@ -51,8 +51,17 @@ datas de calendário `AAAA-MM-DD` com **fim exclusivo**.
 `pedidos(anuncio_id, status)`, `pagamentos(pedido_id)`, `bloqueios_calendario(anuncio_id, data_inicio, data_fim)`,
 `emails(criado_em)`.
 
-**Fica para as próximas frentes** (regra num lugar só): cálculo da taxa e arredondamento, transições
-de status do pedido e checagem de sobreposição de datas (com `emTransacao`, que abre `BEGIN IMMEDIATE`).
+### Schema (002_cobrancas_simuladas, F3)
+
+| Tabela | Colunas principais | Restrições |
+|---|---|---|
+| `cobrancas_simuladas` | `id` (`sim_<uuid>`), `pedido_id`, `metodo`, `valor_centavos`, `status`, `decidido_em` | status ∈ pendente/aprovado/recusado; decidida ⇔ `decidido_em` |
+
+É o "lado do provedor" no modo simulado: o webhook consulta o status aqui, como consultaria a API no
+sandbox. Os registros do app seguem em `pagamentos` e `eventos_webhook`.
+
+**Fica para as próximas frentes** (regra num lugar só): checagem de sobreposição de datas (F4, com
+`emTransacao`, que abre `BEGIN IMMEDIATE`).
 
 ## Funções públicas
 
@@ -96,6 +105,39 @@ desenvolvimento, sem ele, o processo gera um segredo aleatório.
   escrita e devolve `{ id, para, assunto, template }`. `template` e o tipo de `dados` vêm de
   `templatesEmail` (`lib/email/templates.ts`): nova mensagem = nova entrada nesse mapa. Dado variável
   passa por `escaparHtml`. Só existe o modo `EMAIL_MODO=dev`; qualquer outro valor lança.
+
+## Checkout e pagamentos (F3, #3)
+
+Rotas: `/checkout/[anuncioId]` (cliente; comida e serviços), `/pagamento/simulado/[id]` (só no modo
+simulado, só o dono do pedido), `/pedidos` (lista do cliente: pagar de novo, cancelar),
+`POST /api/webhooks/pagamentos`. Server Functions em `app/checkout/acoes.ts` (todas com
+`exigirPapel('cliente')` e conferência de dono).
+
+### `lib/dominio/taxa.ts`
+- `calcularTaxa(subtotalCentavos, taxaBps) → { taxaCentavos, liquidoCentavos }` — meia para cima,
+  só inteiros (`(subtotal × bps + 5000) ÷ 10000`). **Dona: F2**; criada aqui com a mesma assinatura.
+
+### `lib/dominio/pedidos.ts` — a única máquina de status do pedido
+- `criarPedido(db, { anuncioId, clienteId, metodo, quantidade?, dataInicio?, dataFim? })` — só anúncio
+  aprovado e perfil cliente; snapshot de `taxa_bps`; `expira_em` = +30 min. Aluguel exige datas e a
+  quantidade vira o número de noites (a **disponibilidade** é da F4: chame dentro do mesmo `emTransacao`).
+- `transicionarPedido(db, id, para)` — **única escrita de `pedidos.status`**:
+  `aguardando_pagamento → pago | cancelado | expirado`; os demais são finais; inválida lança `ErroPedido`.
+- `marcarPedidoPago` (transição + e-mails `pedido_confirmado` e `nova_venda`, tudo numa transação),
+  `cancelarPedido`, `expirarPedidosVencidos`, `exigirPedidoPagavel`, `obterPedido`,
+  `listarPedidosDoCliente`, `obterOfertaParaCheckout`.
+
+### `lib/pagamentos/`
+- `tipos.ts` — `ProvedorPagamento { criarCobranca(pedido, metodo), consultarPagamento(id) }`.
+- `index.ts` — `modoPagamentos()`, `obterProvedor(db)`, `segredoWebhook()`, `urlDoApp()`.
+- `simulado.ts` — cobrança em `cobrancas_simuladas`; a página decide e dispara o mesmo webhook.
+- `mercadopago.ts` — sandbox: Pix por `POST /v1/payments` (`X-Idempotency-Key: pedido-<id>-pix`),
+  cartão por preferência do checkout hospedado, consulta por `GET /v1/payments/{id}`; `fetch` injetável.
+- `assinatura.ts` — `x-signature: ts=…,v1=…`, HMAC-SHA256 hex do manifesto
+  `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`, comparação em tempo constante, janela de 5 min.
+- `webhook.ts` — `tratarWebhook(request, deps)`: 401 assinatura inválida/expirada; 400 corpo inválido;
+  evento repetido → 200 sem reprocessar (`eventos_webhook` UNIQUE); status sempre consultado na fonte;
+  valor divergente não paga; **500 em falha de banco ou da consulta** (nada fica gravado, o reenvio processa).
 
 ## Variáveis de ambiente
 Todas em `.env.example` com valor fictício. Sem nenhuma, `npm run dev` funciona (modo simulado).
