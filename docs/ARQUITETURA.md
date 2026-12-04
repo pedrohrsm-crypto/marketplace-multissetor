@@ -204,7 +204,8 @@ Rotas: `/anunciante` (só `anunciante`; sem sessão → `/entrar`, outro papel �
 - `anuncio.ts` (`anuncio_aprovado`, `anuncio_rejeitado` com motivo), `pedido.ts` (`pedido_confirmado`,
   `nova_venda`), `reserva.ts` (`reserva_confirmada`).
 - `lib/email/templates.ts` mantém o mapa; o bloco "F5" espalha os modelos novos por cima dos genéricos de mesmo nome.
-- **Contrato com a F4:** `enviarEmail({ template: 'reserva_confirmada', dados: { nome, titulo, pedidoId,
-  dataInicio, dataFim, noites, total } })`, datas e total já formatados (`dd/mm/aaaa`, `formatarCentavos`).
+- **Contrato com a F4 (fixado pelo PM em 04-Dez-2026):** `enviarEmail({ template: 'reserva_confirmada', dados:
+  { nome, pedidoId, tituloAnuncio, dataInicio, dataFim, noites, totalCentavos } })`; datas `AAAA-MM-DD` (colunas
+  `data_inicio`/`data_fim`) e total em centavos inteiros — o modelo formata para `dd/mm/aaaa` e reais.
 - `lib/email/caixa.ts` — `listarDestinatarios`, `listarEmailsDaCaixa(db, para)`; a prévia em `/dev/emails/[id]`
   segue em `iframe sandbox=""`.

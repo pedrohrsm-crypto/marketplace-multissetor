@@ -36,12 +36,12 @@ const CASOS = [
     nome: 'reserva_confirmada',
     dados: {
       nome: 'Elisa',
-      titulo: 'Chalé na serra',
+      tituloAnuncio: 'Chalé na serra',
       pedidoId: 7,
-      dataInicio: '24/12/2026',
-      dataFim: '27/12/2026',
+      dataInicio: '2026-12-24',
+      dataFim: '2026-12-27',
       noites: 3,
-      total: 'R$ 1.260,00',
+      totalCentavos: 126000,
     },
     campos: ['Elisa', 'Chalé na serra', '7', '24/12/2026', '27/12/2026', '3', 'R$ 1.260,00'],
     assunto: 'Reserva confirmada: Chalé na serra',
@@ -88,6 +88,12 @@ describe('modelos de e-mail (F5)', () => {
     expect(html).toMatch(/destaque--erro"><strong>Motivo:<\/strong> Sem foto\./);
   });
 
+  it('reserva_confirmada recusa data fora do formato AAAA-MM-DD', () => {
+    expect(() =>
+      templatesEmail.reserva_confirmada({ nome: 'E', tituloAnuncio: 'C', pedidoId: 1, dataInicio: '24/12/2026', dataFim: '2026-12-27', noites: 3, totalCentavos: 100 }),
+    ).toThrow(/Data de calendário inválida/);
+  });
+
   it('montarEmail sem detalhes nem destaque ainda gera um documento válido', () => {
     const { html, texto } = montarEmail({ assunto: 'A', titulo: 'T', abertura: 'Olá.' });
     expect(html).not.toContain('<table');
@@ -101,7 +107,7 @@ describe('modelos de e-mail (F5)', () => {
       {
         para: 'elisa@exemplo.test',
         template: 'reserva_confirmada',
-        dados: { nome: 'Elisa', titulo: 'Chalé', pedidoId: 1, dataInicio: '24/12/2026', dataFim: '27/12/2026', noites: 3, total: 'R$ 1,00' },
+        dados: { nome: 'Elisa', tituloAnuncio: 'Chalé', pedidoId: 1, dataInicio: '2026-12-24', dataFim: '2026-12-27', noites: 3, totalCentavos: 100 },
       },
       db,
     );
