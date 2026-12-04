@@ -64,6 +64,7 @@ describe('modelos de e-mail (F5)', () => {
     expect(email.html).toContain('<!doctype html>');
     expect(email.html).toContain('lang="pt-BR"');
     expect(email.html).toContain('prefers-color-scheme:dark');
+    expect(email.html).not.toContain('var(');
     expect(email.html).not.toMatch(/<script|<img|<link|https?:\/\//i);
     // Nenhum HTML vaza para o texto puro.
     expect(email.texto).not.toMatch(/<[a-z!/]/i);

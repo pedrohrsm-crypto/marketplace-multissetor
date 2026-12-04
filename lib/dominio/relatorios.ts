@@ -44,6 +44,12 @@ export function intervaloDoMes(agora: Date): { mes: string; inicio: string; fim:
 
 // Pedido encerrado sem pagamento, mas com cobrança aprovada na fonte (aviso chegou depois do prazo
 // ou do cancelamento — `pedido_encerrado` em `lib/pagamentos/webhook.ts`). Não entra nos totais.
+// Pedido `aguardando_pagamento` cujo prazo (`expira_em`) já passou vale como `expirado` — o mesmo
+// critério de `aceitaPagamento` (lib/dominio/pedidos.ts). A gravação do status `expirado` acontece
+// quando o cliente abre /pedidos; o painel não espera por isso para mostrar a verdade.
+const STATUS_EFETIVO = `CASE WHEN p.status = 'aguardando_pagamento' AND p.expira_em IS NOT NULL
+  AND p.expira_em <= :agora THEN 'expirado' ELSE p.status END`;
+
 const A_CONCILIAR = `p.status IN ('cancelado', 'expirado')
   AND EXISTS (SELECT 1 FROM pagamentos g WHERE g.pedido_id = p.id AND g.status = 'aprovado')`;
 
@@ -110,16 +116,21 @@ export function listarPedidosRecebidos(
   anuncianteId: number,
   filtro: FiltroPedido | null = null,
   limite: number = LIMITE_PEDIDOS_PAINEL,
+  agora: Date = new Date(),
 ): { pedidos: PedidoRecebido[]; truncado: boolean } {
   const condicao =
-    filtro === null ? '' : filtro === 'a_conciliar' ? `AND ${A_CONCILIAR}` : 'AND p.status = :status';
-  const parametros: Record<string, string | number> = { anunciante: anuncianteId, limite: limite + 1 };
+    filtro === null ? '' : filtro === 'a_conciliar' ? `AND ${A_CONCILIAR}` : `AND ${STATUS_EFETIVO} = :status`;
+  const parametros: Record<string, string | number> = {
+    anunciante: anuncianteId,
+    limite: limite + 1,
+    agora: agora.toISOString(),
+  };
   if (filtro !== null && filtro !== 'a_conciliar') parametros.status = filtro;
   const linhas = db
     .prepare(
       `SELECT p.id, p.anuncio_id, a.titulo AS anuncio_titulo, a.unidade, u.nome AS cliente_nome,
               p.quantidade, p.data_inicio, p.data_fim, p.subtotal_centavos, p.taxa_bps,
-              p.taxa_centavos, p.liquido_centavos, p.status, p.criado_em, p.pago_em,
+              p.taxa_centavos, p.liquido_centavos, ${STATUS_EFETIVO} AS status, p.criado_em, p.pago_em,
               (${A_CONCILIAR}) AS a_conciliar
        FROM pedidos p
        JOIN anuncios a ON a.id = p.anuncio_id

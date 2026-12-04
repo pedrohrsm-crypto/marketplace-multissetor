@@ -34,23 +34,51 @@ export type EstruturaEmail = {
   fecho?: readonly string[];
 };
 
+// Clientes de e-mail (Gmail, Outlook) ignoram variáveis CSS: os valores vão literais nas regras.
+// Os dois conjuntos abaixo são os tokens de cor do e-mail, claro e escuro.
+const CLARO = {
+  fundo: 'hsl(40 33% 96%)', cartao: 'hsl(0 0% 100%)', texto: 'hsl(220 20% 14%)', suave: 'hsl(220 10% 36%)',
+  borda: 'hsl(220 12% 82%)', marca: 'hsl(168 76% 24%)', marcaTexto: 'hsl(0 0% 100%)',
+  okFundo: 'hsl(145 50% 93%)', ok: 'hsl(145 63% 24%)', avisoFundo: 'hsl(45 100% 90%)', aviso: 'hsl(35 80% 20%)',
+  erroFundo: 'hsl(0 80% 96%)', erro: 'hsl(0 70% 38%)',
+} as const;
+const ESCURO: { [K in keyof typeof CLARO]: string } = {
+  fundo: 'hsl(222 22% 10%)', cartao: 'hsl(222 18% 14%)', texto: 'hsl(40 20% 94%)', suave: 'hsl(220 12% 72%)',
+  borda: 'hsl(222 12% 30%)', marca: 'hsl(168 60% 52%)', marcaTexto: 'hsl(222 30% 8%)',
+  okFundo: 'hsl(145 35% 16%)', ok: 'hsl(145 55% 66%)', avisoFundo: 'hsl(40 50% 18%)', aviso: 'hsl(45 90% 82%)',
+  erroFundo: 'hsl(0 40% 18%)', erro: 'hsl(0 80% 72%)',
+};
+
+function regrasDeCor(c: { [K in keyof typeof CLARO]: string }): string {
+  return [
+    `body{background:${c.fundo};color:${c.texto}}`,
+    `.cartao{background:${c.cartao};border-color:${c.borda}}`,
+    `.marca{background:${c.marca};color:${c.marcaTexto}}`,
+    `.destaque--ok{background:${c.okFundo};color:${c.ok}}`,
+    `.destaque--aviso{background:${c.avisoFundo};color:${c.aviso}}`,
+    `.destaque--erro{background:${c.erroFundo};color:${c.erro}}`,
+    `th,td{border-color:${c.borda}}`,
+    `th{color:${c.suave}}`,
+    `.rodape{border-color:${c.borda};color:${c.suave}}`,
+  ].join('\n');
+}
+
 const ESTILO = `
-:root{--fundo:hsl(40 33% 96%);--cartao:hsl(0 0% 100%);--texto:hsl(220 20% 14%);--suave:hsl(220 10% 36%);--borda:hsl(220 12% 82%);--marca:hsl(168 76% 24%);--marca-texto:hsl(0 0% 100%);--ok-fundo:hsl(145 50% 93%);--ok:hsl(145 63% 24%);--aviso-fundo:hsl(45 100% 90%);--aviso:hsl(35 80% 20%);--erro-fundo:hsl(0 80% 96%);--erro:hsl(0 70% 38%)}
-@media (prefers-color-scheme:dark){:root{--fundo:hsl(222 22% 10%);--cartao:hsl(222 18% 14%);--texto:hsl(40 20% 94%);--suave:hsl(220 12% 72%);--borda:hsl(222 12% 30%);--marca:hsl(168 60% 52%);--marca-texto:hsl(222 30% 8%);--ok-fundo:hsl(145 35% 16%);--ok:hsl(145 55% 66%);--aviso-fundo:hsl(40 50% 18%);--aviso:hsl(45 90% 82%);--erro-fundo:hsl(0 40% 18%);--erro:hsl(0 80% 72%)}}
-body{margin:0;padding:1rem;background:var(--fundo);color:var(--texto);font:1rem/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
-.cartao{max-width:36rem;margin:0 auto;background:var(--cartao);border:.0625rem solid var(--borda);border-radius:.5rem;overflow:hidden}
-.marca{margin:0;padding:.75rem 1.25rem;background:var(--marca);color:var(--marca-texto);font-weight:700}
+body{margin:0;padding:1rem;font:1rem/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+.cartao{max-width:36rem;margin:0 auto;border:.0625rem solid;border-radius:.5rem;overflow:hidden}
+.marca{margin:0;padding:.75rem 1.25rem;font-weight:700}
 .corpo{padding:1.25rem}
 h1{margin:0 0 .75rem;font-size:1.375rem;line-height:1.25}
 p{margin:0 0 .75rem}
 .destaque{margin:0 0 1rem;padding:.75rem 1rem;border-radius:.5rem;border-left:.25rem solid currentColor}
-.destaque--ok{background:var(--ok-fundo);color:var(--ok)}
-.destaque--aviso{background:var(--aviso-fundo);color:var(--aviso)}
-.destaque--erro{background:var(--erro-fundo);color:var(--erro)}
 table{width:100%;border-collapse:collapse;margin:0 0 1rem}
-th,td{padding:.375rem 0;border-bottom:.0625rem solid var(--borda);text-align:left;vertical-align:top}
-th{width:40%;padding-right:.75rem;color:var(--suave);font-weight:600}
-.rodape{margin:0;padding:.75rem 1.25rem;border-top:.0625rem solid var(--borda);color:var(--suave);font-size:.875rem}
+th,td{padding:.375rem 0;border-bottom:.0625rem solid;text-align:left;vertical-align:top}
+th{width:40%;padding-right:.75rem;font-weight:600}
+.rodape{margin:0;padding:.75rem 1.25rem;border-top:.0625rem solid;font-size:.875rem}
+${regrasDeCor(CLARO)}
+@media (prefers-color-scheme:dark){
+${regrasDeCor(ESCURO)}
+}
 `.trim();
 
 export function montarEmail(e: EstruturaEmail): EmailRenderizado {

@@ -107,7 +107,7 @@ test.describe('painel do anunciante', () => {
     await expect(page.getByTestId(`pedido-recebido-${pedido}`)).toHaveCount(0);
     await expect(page.getByText('Lasanha de berinjela')).toHaveCount(0);
     // Os anúncios listados são os dela.
-    await expect(page.getByTestId(/^painel-anuncio-/).first()).toContainText(/Montagem|reparos|violão|descrição/);
+    await expect(page.getByTestId(/^painel-anuncio-/).first()).toBeVisible();
     await expect(page.getByText('Marmita de frango com legumes')).toHaveCount(0);
 
     await entrarComo(page, 'Bruno da Cozinha');

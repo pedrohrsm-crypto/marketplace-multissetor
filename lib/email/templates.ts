@@ -42,34 +42,11 @@ const templatesBase = {
       `Olá, ${dados.nome}. Recebemos o anúncio "${dados.titulo}".`,
       'Ele fica pendente até a aprovação do administrador.',
     ]),
-  anuncio_aprovado: (dados: { nome: string; titulo: string }) =>
-    renderizar(`Anúncio aprovado: ${dados.titulo}`, [
-      `Olá, ${dados.nome}. O anúncio "${dados.titulo}" foi aprovado pela administração.`,
-      'Ele já aparece no catálogo do setor.',
-    ]),
-  anuncio_rejeitado: (dados: { nome: string; titulo: string; motivo: string }) =>
-    renderizar(`Anúncio rejeitado: ${dados.titulo}`, [
-      `Olá, ${dados.nome}. O anúncio "${dados.titulo}" não foi aprovado.`,
-      `Motivo: ${dados.motivo}`,
-      'Ajuste o que foi apontado e cadastre o anúncio de novo.',
-    ]),
-  // Checkout (F3, #3): enviados na mesma transação que muda o pedido para "pago".
-  pedido_confirmado: (dados: { nome: string; titulo: string; pedidoId: number; total: string }) =>
-    renderizar(`Pedido nº ${dados.pedidoId} confirmado`, [
-      `Olá, ${dados.nome}. Recebemos o pagamento do pedido nº ${dados.pedidoId}.`,
-      `Anúncio: ${dados.titulo}. Total pago: ${dados.total}.`,
-      'Acompanhe seus pedidos na página Meus pedidos.',
-    ]),
-  nova_venda: (dados: { nome: string; titulo: string; pedidoId: number; total: string; liquido: string }) =>
-    renderizar(`Nova venda: pedido nº ${dados.pedidoId}`, [
-      `Olá, ${dados.nome}. O pedido nº ${dados.pedidoId} de "${dados.titulo}" foi pago.`,
-      `Valor da venda: ${dados.total}. Você recebe ${dados.liquido}, já descontada a taxa da plataforma.`,
-    ]),
 } satisfies Record<string, (dados: never) => EmailRenderizado>;
 
 // F5 painel-anunciante: modelos HTML+texto completos (templates/). Mesmos nomes e dados das
-// chamadas existentes a `enviarEmail` — a entrada de `templatesBase` com o mesmo nome fica
-// substituída por esta (o espalhamento vem depois). `reserva_confirmada` é chamado pela F4.
+// chamadas existentes a `enviarEmail` (os genéricos de moderação e de pedido foram removidos de
+// `templatesBase`). `reserva_confirmada` é chamado pela F4.
 export const templatesEmail = {
   ...templatesBase,
   anuncio_aprovado: anuncioAprovado,

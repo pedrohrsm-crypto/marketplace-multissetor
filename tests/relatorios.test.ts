@@ -188,3 +188,16 @@ describe('filtros e intervalo do mês', () => {
     expect(intervaloDoMes(new Date('2027-01-01T03:00:00.000Z')).mes).toBe('2027-01');
   });
 });
+
+describe('pedido vencido no painel', () => {
+  it('aguardando_pagamento com prazo vencido aparece como expirado, na lista e no filtro', () => {
+    const ctx = bancoSemeado();
+    const pedido = criarPedido(ctx.db, { anuncioId: ctx.marmita, clienteId: ctx.elisa, metodo: 'pix' }, AGORA); // vence 13:00Z... +60 min
+    const depois = new Date(AGORA.getTime() + 61 * 60 * 1000);
+    const dentroDoPrazo = new Date(AGORA.getTime() + 30 * 60 * 1000);
+    expect(listarPedidosRecebidos(ctx.db, ctx.bruno, null, 50, dentroDoPrazo).pedidos[0]?.status).toBe('aguardando_pagamento');
+    expect(listarPedidosRecebidos(ctx.db, ctx.bruno, null, 50, depois).pedidos[0]?.status).toBe('expirado');
+    expect(listarPedidosRecebidos(ctx.db, ctx.bruno, 'expirado', 50, depois).pedidos.map((p) => p.id)).toEqual([pedido.id]);
+    expect(listarPedidosRecebidos(ctx.db, ctx.bruno, 'aguardando_pagamento', 50, depois).pedidos).toEqual([]);
+  });
+});

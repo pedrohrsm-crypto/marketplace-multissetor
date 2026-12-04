@@ -131,28 +131,28 @@ export default async function PainelAnunciante({ searchParams }: PageProps<'/anu
           </p>
         ) : (
           <>
-            <table className="tabela tabela--empilhada" data-testid="tabela-pedidos">
+            <table className="tabela tabela--empilhada" data-testid="tabela-pedidos" role="table">
               <caption className="so-leitor">Pedidos recebidos nos seus anúncios</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Pedido</th>
-                  <th scope="col">Cliente</th>
-                  <th scope="col">Período</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Bruto</th>
-                  <th scope="col">Taxa</th>
-                  <th scope="col">Líquido</th>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">Pedido</th>
+                  <th scope="col" role="columnheader">Cliente</th>
+                  <th scope="col" role="columnheader">Período</th>
+                  <th scope="col" role="columnheader">Status</th>
+                  <th scope="col" role="columnheader">Bruto</th>
+                  <th scope="col" role="columnheader">Taxa</th>
+                  <th scope="col" role="columnheader">Líquido</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {pedidos.map((pedido) => (
-                  <tr key={pedido.id} data-testid={`pedido-recebido-${pedido.id}`}>
-                    <th scope="row" data-rotulo="Pedido">
+                  <tr key={pedido.id} role="row" data-testid={`pedido-recebido-${pedido.id}`}>
+                    <th scope="row" role="rowheader" data-rotulo="Pedido">
                       nº {pedido.id}
                       <span className="suave bloco">{pedido.anuncioTitulo}</span>
                     </th>
-                    <td data-rotulo="Cliente"><div>{pedido.clienteNome}</div></td>
-                    <td data-rotulo="Período"><div>
+                    <td role="cell" data-rotulo="Cliente"><div>{pedido.clienteNome}</div></td>
+                    <td role="cell" data-rotulo="Período"><div>
                       {pedido.dataInicio && pedido.dataFim ? (
                         <>
                           {dataCurta(pedido.dataInicio)} a {dataCurta(pedido.dataFim)}
@@ -167,7 +167,7 @@ export default async function PainelAnunciante({ searchParams }: PageProps<'/anu
                         </>
                       )}
                     </div></td>
-                    <td data-rotulo="Status"><div>
+                    <td role="cell" data-rotulo="Status"><div>
                       <span className={`etiqueta etiqueta--${pedido.status}`} data-testid="status-pedido-recebido">
                         {rotuloStatus[pedido.status]}
                       </span>
@@ -177,12 +177,12 @@ export default async function PainelAnunciante({ searchParams }: PageProps<'/anu
                         </span>
                       ) : null}
                     </div></td>
-                    <td data-rotulo="Bruto"><div>{formatarCentavos(pedido.subtotalCentavos)}</div></td>
-                    <td data-rotulo="Taxa"><div>
+                    <td role="cell" data-rotulo="Bruto"><div>{formatarCentavos(pedido.subtotalCentavos)}</div></td>
+                    <td role="cell" data-rotulo="Taxa"><div>
                       {formatarCentavos(pedido.taxaCentavos)}
                       <span className="suave bloco">{formatarBps(pedido.taxaBps)}</span>
                     </div></td>
-                    <td data-rotulo="Líquido"><div>{formatarCentavos(pedido.liquidoCentavos)}</div></td>
+                    <td role="cell" data-rotulo="Líquido"><div>{formatarCentavos(pedido.liquidoCentavos)}</div></td>
                   </tr>
                 ))}
               </tbody>
