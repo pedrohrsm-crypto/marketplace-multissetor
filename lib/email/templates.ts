@@ -46,6 +46,17 @@ export const templatesEmail = {
       `Olá, ${dados.nome}. Recebemos o anúncio "${dados.titulo}".`,
       'Ele fica pendente até a aprovação do administrador.',
     ]),
+  anuncio_aprovado: (dados: { nome: string; titulo: string }) =>
+    renderizar(`Anúncio aprovado: ${dados.titulo}`, [
+      `Olá, ${dados.nome}. O anúncio "${dados.titulo}" foi aprovado pela administração.`,
+      'Ele já aparece no catálogo do setor.',
+    ]),
+  anuncio_rejeitado: (dados: { nome: string; titulo: string; motivo: string }) =>
+    renderizar(`Anúncio rejeitado: ${dados.titulo}`, [
+      `Olá, ${dados.nome}. O anúncio "${dados.titulo}" não foi aprovado.`,
+      `Motivo: ${dados.motivo}`,
+      'Ajuste o que foi apontado e cadastre o anúncio de novo.',
+    ]),
   // Checkout (F3, #3): enviados na mesma transação que muda o pedido para "pago".
   pedido_confirmado: (dados: { nome: string; titulo: string; pedidoId: number; total: string }) =>
     renderizar(`Pedido nº ${dados.pedidoId} confirmado`, [

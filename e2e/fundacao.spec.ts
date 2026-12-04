@@ -76,8 +76,9 @@ test.describe('caixa de saída de desenvolvimento', () => {
   test('lista os e-mails do seed e abre um', async ({ page }) => {
     await page.goto('/dev/emails');
     await expect(page.getByRole('heading', { name: 'Caixa de saída de desenvolvimento' })).toBeVisible();
-    const linhas = page.getByRole('row');
-    await expect(linhas).toHaveCount(7); // cabeçalho + 6 boas-vindas do seed
+    // Conta só as boas-vindas do seed: outras suítes do e2e (mesmo banco) gravam e-mails também.
+    const boasVindas = page.getByRole('row').filter({ hasText: 'boas_vindas' });
+    await expect(boasVindas).toHaveCount(6);
     await page.getByRole('link', { name: 'Boas-vindas, Elisa Cliente' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Boas-vindas, Elisa Cliente' })).toBeVisible();
     await expect(page.getByText('elisa@exemplo.test')).toBeVisible();

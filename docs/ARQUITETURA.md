@@ -7,10 +7,11 @@
 | Pasta | O que mora ali |
 |---|---|
 | `app/` | Rotas (App Router): `/`, `/entrar`, `/dev/emails`, `/dev/emails/[id]`; `acoes-sessao.ts` (Server Functions de entrar/sair); `forbidden.tsx` (403); `globals.css` (tokens). |
-| `components/` | `Cabecalho` (setores + perfil ativo). |
+| `components/` | `Cabecalho` (setores, links por papel e perfil ativo), `CartaoAnuncio`, `EtiquetaStatus`. |
 | `lib/db/` | Banco (`index.ts`), banco por requisição para o Next (`requisicao.ts`), executor de migrations (`migracoes.ts`), consultas de leitura (`consultas.ts`), seed (`seed.ts`). |
 | `lib/sessao/` | Cookie assinado (`assinatura.ts`, puro) e helpers do servidor (`index.ts`). |
 | `lib/email/` | Adaptador de e-mail em modo dev (`index.ts`) e templates (`templates.ts`). |
+| `lib/dominio/` | Regras de negócio (uma em cada lugar): `taxa.ts` (F2), `anuncios.ts` (F2). |
 | `lib/formato.ts` | Formatação pt-BR (moeda, %, data). Só apresentação. |
 | `db/migrations/` | SQL versionado `NNN_nome.sql`. |
 | `scripts/` | `migrar.ts`, `seed.ts`, `reset.ts` (rodam direto no Node 24, sem compilar). |
@@ -61,7 +62,8 @@ datas de calendário `AAAA-MM-DD` com **fim exclusivo**.
 sandbox. Os registros do app seguem em `pagamentos` e `eventos_webhook`.
 
 **Fica para as próximas frentes** (regra num lugar só): checagem de sobreposição de datas (F4, com
-`emTransacao`, que abre `BEGIN IMMEDIATE`).
+`emTransacao`, que abre `BEGIN IMMEDIATE`). A taxa e a moderação de anúncios moram em `lib/dominio/`
+(F2); a máquina de status do pedido, em `lib/dominio/pedidos.ts` (F3).
 
 ## Funções públicas
 
@@ -84,8 +86,9 @@ sandbox. Os registros do app seguem em `pagamentos` e `eventos_webhook`.
 
 ### `lib/db/consultas.ts`
 - Tipos `Papel`, `SlugSetor`, `Usuario`, `Setor`, `AnuncioResumo`; constantes `PAPEIS`, `SETORES`.
-- `obterUsuario`, `listarUsuarios`, `listarSetores`, `listarAnunciosAprovados(db, setor, limite)`,
-  `listarEmails`, `obterEmail`. Toda linha é validada antes de virar tipo.
+- `obterUsuario`, `listarUsuarios`, `listarSetores`, `listarEmails`, `obterEmail`. Toda linha é
+  validada antes de virar tipo; os validadores (`texto`, `textoOuNulo`, `inteiro`, `umDe`) são
+  exportados para `lib/dominio/`. Anúncios aprovados: `buscarAnunciosAprovados` (F2), uma consulta só.
 
 ### `lib/sessao/index.ts` (só servidor)
 - `obterSessao(): Promise<Sessao | null>` — `{ usuario, emitidaEm }`; cookie ausente, adulterado,
@@ -106,32 +109,70 @@ desenvolvimento, sem ele, o processo gera um segredo aleatório.
   `templatesEmail` (`lib/email/templates.ts`): nova mensagem = nova entrada nesse mapa. Dado variável
   passa por `escaparHtml`. Só existe o modo `EMAIL_MODO=dev`; qualquer outro valor lança.
 
+## Catálogo, anúncios e taxa (F2, #2)
+
+> Atualizado em 2026-12-03 pela frente `front/catalogo-admin`.
+
+### Rotas
+| Rota | Quem | O que faz |
+|---|---|---|
+| `/setor/[slug]` (`?q=`) | todos | Catálogo do setor, só aprovados; busca por título (contém). Slug fora de comida/servicos/aluguel → 404. |
+| `/anuncio/[id]` | todos / dono / admin | Aprovado é público; pendente e rejeitado só para o dono e o admin (os demais recebem 404, igual a inexistente). Botão "Comprar"/"Contratar" leva a `/checkout/[id]` (F3); "Reservar" segue desabilitado ("em breve") até a F4. |
+| `/anunciante/anuncios` | anunciante | Os próprios anúncios, com status e motivo da rejeição. |
+| `/anunciante/anuncios/novo` | anunciante | Cria anúncio (entra `pendente`). Quem já publica tem o setor fixo (o do anúncio mais antigo). |
+| `/admin/aprovacoes` | admin | Fila de pendentes; aprovar ou rejeitar (motivo obrigatório, 5–300 caracteres). |
+| `/admin/taxas` | admin | Taxa por setor em bps, de 0 a 3000; grava `atualizado_por`/`atualizado_em`. |
+
+Autorização: toda página e **toda Server Function** (`app/admin/acoes.ts`, `app/anunciante/anuncios/acoes.ts`)
+chama `exigirPapel(...)` antes de ler o formulário; as escritas do domínio conferem o papel de novo no
+banco (segunda barreira). Prova: `tests/autorizacao-admin.test.ts` chama as Server Functions como
+cliente, anunciante e sem sessão.
+
+### `lib/dominio/taxa.ts` — a regra da taxa mora só aqui
+- `calcularTaxa(subtotalCentavos, taxaBps): { taxaCentavos, liquidoCentavos }` — arredondamento
+  **meio para cima no centavo**, com BigInt (exato). `taxa + líquido = subtotal` sempre.
+  Ex.: 1999 × 1250 bps = 249,875 → 250 / 1749. Aceita bps de 0 a 10000 (snapshot do pedido).
+- `TAXA_BPS_MIN` (0), `TAXA_BPS_MAX` (3000), `validarTaxaBps(texto)`, `ehSlugSetor(valor)`.
+- `atualizarTaxaSetor(db, { setor, taxaBps, adminId })` — confere o intervalo, o papel admin e `changes`.
+- `listarTaxasSetores(db)` — taxa, quando e por quem.
+
+### `lib/dominio/anuncios.ts` — F4 e F5 leem anúncios por aqui
+- Tipos `Anuncio`, `StatusAnuncio`; `UNIDADE_POR_SETOR` (comida→item, servicos→hora, aluguel→noite).
+- `transicionarAnuncio(atual, decisao)` — **única** transição: `pendente → aprovado | rejeitado`;
+  rejeitar exige motivo; qualquer outra lança.
+- `podeVerAnuncio(anuncio, usuario)` — regra de visibilidade.
+- `obterAnuncio`, `buscarAnunciosAprovados(db, setor, termo?, limite = 60): { anuncios, truncado }`
+  (única consulta do catálogo, usada pela home e por `/setor/[slug]`; busca sem diferenciar caixa nem
+  acento pela função SQL `normalizar_busca`, registrada na conexão), `listarAnunciosDoAnunciante`,
+  `listarPendentes`, `setorDoAnunciante`.
+- `criarAnuncio(db, anuncianteId, dados)` e `moderarAnuncio(db, anuncioId, adminId, decisao)` —
+  transação única com o e-mail (`anuncio_recebido`, `anuncio_aprovado`, `anuncio_rejeitado`); o
+  UPDATE só casa com `status = 'pendente'` (duas moderações simultâneas não passam as duas).
+- `validarNovoAnuncio` (CRLF do navegador conta como 1 caractere), `lerPrecoEmCentavos("28,90") → 2890`
+  (sem ponto flutuante; ponto de milhar só em grupos de 3: "1.50,00" é recusado).
+
 ## Checkout e pagamentos (F3, #3)
 
-Rotas: `/checkout/[anuncioId]` (cliente; comida e serviços), `/pagamento/simulado/[id]` (só no modo
+Rotas: `/checkout/[anuncioId]` (cliente; comida e serviços; o botão "Comprar"/"Contratar" de `/anuncio/[id]` leva para cá), `/pagamento/simulado/[id]` (só no modo
 simulado, só o dono do pedido), `/pedidos` (lista do cliente: pagar de novo, cancelar),
 `POST /api/webhooks/pagamentos`. Server Functions em `app/checkout/acoes.ts` (todas com
 `exigirPapel('cliente')` e conferência de dono).
 
-### `lib/dominio/taxa.ts`
-- `calcularTaxa(subtotalCentavos, taxaBps) → { taxaCentavos, liquidoCentavos }` — meia para cima,
-  só inteiros (`(subtotal × bps + 5000) ÷ 10000`). **Dona: F2**; criada aqui com a mesma assinatura.
-
 ### `lib/dominio/pedidos.ts` — a única máquina de status do pedido
 - `criarPedido(db, { anuncioId, clienteId, metodo, quantidade?, dataInicio?, dataFim? })` — só anúncio
-  aprovado e perfil cliente; snapshot de `taxa_bps`; `expira_em` = +30 min. Aluguel exige datas e a
+  aprovado e perfil cliente; snapshot de `taxa_bps`; `expira_em` = +60 min. Aluguel exige datas e a
   quantidade vira o número de noites (a **disponibilidade** é da F4: chame dentro do mesmo `emTransacao`).
 - `transicionarPedido(db, id, para)` — **única escrita de `pedidos.status`**:
   `aguardando_pagamento → pago | cancelado | expirado`; os demais são finais; inválida lança `ErroPedido`.
 - `marcarPedidoPago` (transição + e-mails `pedido_confirmado` e `nova_venda`, tudo numa transação),
-  `cancelarPedido`, `expirarPedidosVencidos`, `exigirPedidoPagavel`, `obterPedido`,
+  `cancelarPedido`, `expirarPedidosVencidos`, `aceitaPagamento` (regra única do prazo), `exigirPedidoPagavel`, `obterPedido`,
   `listarPedidosDoCliente`, `obterOfertaParaCheckout`.
 
 ### `lib/pagamentos/`
 - `tipos.ts` — `ProvedorPagamento { criarCobranca(pedido, metodo), consultarPagamento(id) }`.
 - `index.ts` — `modoPagamentos()`, `obterProvedor(db)`, `segredoWebhook()`, `urlDoApp()`.
 - `simulado.ts` — cobrança em `cobrancas_simuladas`; a página decide e dispara o mesmo webhook.
-- `mercadopago.ts` — sandbox: Pix por `POST /v1/payments` (`X-Idempotency-Key: pedido-<id>-pix`),
+- `mercadopago.ts` — sandbox: Pix por `POST /v1/payments` (`X-Idempotency-Key` por tentativa de cobrança),
   cartão por preferência do checkout hospedado, consulta por `GET /v1/payments/{id}`; `fetch` injetável.
 - `assinatura.ts` — `x-signature: ts=…,v1=…`, HMAC-SHA256 hex do manifesto
   `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`, comparação em tempo constante, janela de 5 min.
