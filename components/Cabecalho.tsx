@@ -22,6 +22,12 @@ export async function Cabecalho() {
                 <Link href={`/setor/${setor.slug}`}>{setor.nome}</Link>
               </li>
             ))}
+            {/* F5 painel-anunciante */}
+            {sessao?.usuario.papel === 'anunciante' ? (
+              <li>
+                <Link href="/anunciante">Painel</Link>
+              </li>
+            ) : null}
             {sessao?.usuario.papel === 'anunciante' ? (
               <li>
                 <Link href="/anunciante/anuncios">Meus anúncios</Link>

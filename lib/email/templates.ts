@@ -2,17 +2,13 @@
 // `enviarEmail` só aceita um nome daqui com os dados certos (framework 05 §6).
 // Frentes seguintes acrescentam templates neste mapa.
 
-export type EmailRenderizado = { assunto: string; html: string; texto: string };
+// F5: o tipo e o escape de HTML moram em templates/layout.ts (uma definição só).
+import { escaparHtml, type EmailRenderizado } from './templates/layout.ts';
+import { anuncioAprovado, anuncioRejeitado } from './templates/anuncio.ts';
+import { novaVenda, pedidoConfirmado } from './templates/pedido.ts';
+import { reservaConfirmada } from './templates/reserva.ts';
 
-/** Escapa texto para HTML. Todo dado variável passa por aqui antes de entrar no HTML. */
-export function escaparHtml(valor: string): string {
-  return valor
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
+export { escaparHtml, type EmailRenderizado };
 
 function envelope(titulo: string, paragrafos: string[]): string {
   const corpo = paragrafos.map((p) => `<p>${escaparHtml(p)}</p>`).join('\n');
@@ -35,7 +31,7 @@ function renderizar(assunto: string, paragrafos: string[]): EmailRenderizado {
   };
 }
 
-export const templatesEmail = {
+const templatesBase = {
   boas_vindas: (dados: { nome: string; papel: string }) =>
     renderizar(`Boas-vindas, ${dados.nome}`, [
       `Olá, ${dados.nome}! Seu perfil de demonstração (${dados.papel}) está pronto.`,
@@ -69,6 +65,18 @@ export const templatesEmail = {
       `Olá, ${dados.nome}. O pedido nº ${dados.pedidoId} de "${dados.titulo}" foi pago.`,
       `Valor da venda: ${dados.total}. Você recebe ${dados.liquido}, já descontada a taxa da plataforma.`,
     ]),
+} satisfies Record<string, (dados: never) => EmailRenderizado>;
+
+// F5 painel-anunciante: modelos HTML+texto completos (templates/). Mesmos nomes e dados das
+// chamadas existentes a `enviarEmail` — a entrada de `templatesBase` com o mesmo nome fica
+// substituída por esta (o espalhamento vem depois). `reserva_confirmada` é chamado pela F4.
+export const templatesEmail = {
+  ...templatesBase,
+  anuncio_aprovado: anuncioAprovado,
+  anuncio_rejeitado: anuncioRejeitado,
+  pedido_confirmado: pedidoConfirmado,
+  nova_venda: novaVenda,
+  reserva_confirmada: reservaConfirmada,
 } satisfies Record<string, (dados: never) => EmailRenderizado>;
 
 export type NomeTemplate = keyof typeof templatesEmail;
