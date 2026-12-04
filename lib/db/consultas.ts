@@ -1,4 +1,4 @@
-// Consultas de leitura usadas pelas telas da fundação. Cada linha do SQLite é validada
+// Consultas de leitura usadas pelas telas da fundação (anúncios: lib/dominio/anuncios.ts). Cada linha do SQLite é validada
 // antes de virar tipo do domínio (o driver devolve valores sem tipo).
 import type { Banco } from './index.ts';
 
@@ -24,21 +24,22 @@ export type AnuncioResumo = {
 export type EmailResumo = { id: number; para: string; assunto: string; template: string; criadoEm: string };
 export type EmailCompleto = EmailResumo & { html: string; texto: string };
 
-type Linha = Record<string, unknown>;
+/** Linha crua do driver. Os validadores abaixo são compartilhados com lib/dominio/. */
+export type Linha = Record<string, unknown>;
 
-function texto(linha: Linha, campo: string): string {
+export function texto(linha: Linha, campo: string): string {
   const valor = linha[campo];
   if (typeof valor !== 'string') throw new Error(`Campo "${campo}" deveria ser texto.`);
   return valor;
 }
 
-function textoOuNulo(linha: Linha, campo: string): string | null {
+export function textoOuNulo(linha: Linha, campo: string): string | null {
   const valor = linha[campo];
   if (valor === null) return null;
   return texto(linha, campo);
 }
 
-function inteiro(linha: Linha, campo: string): number {
+export function inteiro(linha: Linha, campo: string): number {
   const valor = linha[campo];
   const numero = typeof valor === 'bigint' ? Number(valor) : valor;
   if (typeof numero !== 'number' || !Number.isSafeInteger(numero)) {
@@ -47,7 +48,7 @@ function inteiro(linha: Linha, campo: string): number {
   return numero;
 }
 
-function umDe<T extends string>(valores: readonly T[], linha: Linha, campo: string): T {
+export function umDe<T extends string>(valores: readonly T[], linha: Linha, campo: string): T {
   const valor = texto(linha, campo);
   if (!(valores as readonly string[]).includes(valor)) {
     throw new Error(`Campo "${campo}" com valor inesperado: ${valor}`);
@@ -91,27 +92,6 @@ export function listarSetores(db: Banco): Setor[] {
       slug: umDe(SETORES, linha, 'slug'),
       nome: texto(linha, 'nome'),
       taxaBps: inteiro(linha, 'taxa_bps'),
-    }));
-}
-
-/** Anúncios aprovados de um setor (índice setor+status), mais recentes primeiro. */
-export function listarAnunciosAprovados(db: Banco, setor: SlugSetor, limite: number): AnuncioResumo[] {
-  return db
-    .prepare(
-      `SELECT id, setor, titulo, descricao, preco_centavos, unidade, imagem FROM anuncios
-       WHERE setor = ? AND status = 'aprovado'
-       ORDER BY criado_em DESC, id DESC
-       LIMIT ?`,
-    )
-    .all(setor, limite)
-    .map((linha) => ({
-      id: inteiro(linha, 'id'),
-      setor: umDe(SETORES, linha, 'setor'),
-      titulo: texto(linha, 'titulo'),
-      descricao: texto(linha, 'descricao'),
-      precoCentavos: inteiro(linha, 'preco_centavos'),
-      unidade: umDe(['item', 'hora', 'noite'] as const, linha, 'unidade'),
-      imagem: textoOuNulo(linha, 'imagem'),
     }));
 }
 

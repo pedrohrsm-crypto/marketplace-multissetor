@@ -46,6 +46,17 @@ export const templatesEmail = {
       `Olá, ${dados.nome}. Recebemos o anúncio "${dados.titulo}".`,
       'Ele fica pendente até a aprovação do administrador.',
     ]),
+  anuncio_aprovado: (dados: { nome: string; titulo: string }) =>
+    renderizar(`Anúncio aprovado: ${dados.titulo}`, [
+      `Olá, ${dados.nome}. O anúncio "${dados.titulo}" foi aprovado pela administração.`,
+      'Ele já aparece no catálogo do setor.',
+    ]),
+  anuncio_rejeitado: (dados: { nome: string; titulo: string; motivo: string }) =>
+    renderizar(`Anúncio rejeitado: ${dados.titulo}`, [
+      `Olá, ${dados.nome}. O anúncio "${dados.titulo}" não foi aprovado.`,
+      `Motivo: ${dados.motivo}`,
+      'Ajuste o que foi apontado e cadastre o anúncio de novo.',
+    ]),
 } satisfies Record<string, (dados: never) => EmailRenderizado>;
 
 export type NomeTemplate = keyof typeof templatesEmail;

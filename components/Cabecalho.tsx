@@ -15,13 +15,28 @@ export async function Cabecalho() {
         <Link href="/" className="marca">
           Marketplace Multissetor
         </Link>
-        <nav aria-label="Setores">
+        <nav aria-label="Navegação principal">
           <ul className="navegacao">
             {setores.map((setor) => (
               <li key={setor.slug}>
-                <Link href={`/#${setor.slug}`}>{setor.nome}</Link>
+                <Link href={`/setor/${setor.slug}`}>{setor.nome}</Link>
               </li>
             ))}
+            {sessao?.usuario.papel === 'anunciante' ? (
+              <li>
+                <Link href="/anunciante/anuncios">Meus anúncios</Link>
+              </li>
+            ) : null}
+            {sessao?.usuario.papel === 'admin' ? (
+              <>
+                <li>
+                  <Link href="/admin/aprovacoes">Aprovações</Link>
+                </li>
+                <li>
+                  <Link href="/admin/taxas">Taxas</Link>
+                </li>
+              </>
+            ) : null}
           </ul>
         </nav>
         <div className="perfil" data-testid="perfil-ativo">
