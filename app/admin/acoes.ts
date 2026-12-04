@@ -6,7 +6,7 @@ import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
 import { moderarAnuncio, validarMotivo, type DecisaoModeracao } from '@/lib/dominio/anuncios.ts';
 import { atualizarTaxaSetor, ehSlugSetor, validarTaxaBps } from '@/lib/dominio/taxa.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
-import { recusarEscritaNaDemo } from '@/lib/demo.ts';
+import { recusarEscritaNaDemo } from '@/lib/demo-guarda.ts';
 
 function lerId(valor: FormDataEntryValue | null): number | null {
   const id = Number(valor);

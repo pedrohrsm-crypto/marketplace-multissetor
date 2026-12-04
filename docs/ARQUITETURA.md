@@ -261,10 +261,11 @@ Rotas: `/anunciante` (só `anunciante`; sem sessão → `/entrar`, outro papel �
 
 Liga com `DEMO_SOMENTE_LEITURA=1` (só o valor exato `1`). Para hospedar as telas num disco só leitura.
 
-- `lib/demo.ts` — **a regra mora aqui.** `modoDemo()`, `recusarEscritaNaDemo()` (redirect para
-  `/demo-somente-leitura` no modo demo; nada fora dele) e `respostaRecusaDemo()` (403 para Route Handler).
+- `lib/demo.ts` — **a regra mora aqui**, sem dependência do Next (roda no Node puro): `modoDemo()`, constantes e
+  `respostaRecusaDemo()` (403 para Route Handler). `lib/demo-guarda.ts`: `recusarEscritaNaDemo()` (redirect para
+  `/demo-somente-leitura` no modo demo; nada fora dele).
   Toda Server Function exportada de arquivo `'use server'` começa com `recusarEscritaNaDemo();`, exceto
-  `entrarComo`/`sair` (só cookie). `tests/demo.test.ts` varre `app/` e reprova a que faltar, e reprova
+  `entrarComo`/`sair` (só cookie). `tests/demo.test.ts` varre `app/`, `components/` e `lib/` (também `export const … = async` e `'use server'` inline) e reprova a que faltar, e reprova
   Route Handler com POST/PUT/PATCH/DELETE que não consulte `respostaRecusaDemo()`.
 - `lib/db/demo.ts` — `obterBancoDemo()`: SQLite `:memory:` por processo, migrations de
   `process.cwd()/db/migrations` + seed, depois `PRAGMA query_only = ON`. Montagem síncrona (sem corrida).
@@ -278,5 +279,5 @@ Liga com `DEMO_SOMENTE_LEITURA=1` (só o valor exato `1`). Para hospedar as tela
 - `app/pedidos/page.tsx` — não chama `expirarPedidosVencidos` no modo demo (escrita em rota de leitura).
 - `app/layout.tsx` — faixa `.faixa-demo` no lugar do aviso comum; `app/demo-somente-leitura/page.tsx`
   (404 fora do modo demo).
-- e2e: projeto `demo` do Playwright, segundo servidor (mesmo build) na porta seguinte com
+- e2e: projeto `demo` do Playwright, segundo servidor (mesmo build) em `PORT_DEMO` (padrão `PORT + 100`) com
   `DEMO_SOMENTE_LEITURA=1`, `PAGAMENTOS_MODO=mercadopago` e token fictício (devem ser ignorados).

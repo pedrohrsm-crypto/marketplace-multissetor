@@ -274,25 +274,55 @@ describe('SESSION_SECRET no modo demo', () => {
 describe('guarda estrutural: escrita nova não escapa do modo demo', () => {
   // Login de demonstração só troca o cookie (permitido na demo, sem tocar no banco).
   const LIBERADAS = new Set(['app/acoes-sessao.ts:entrarComo', 'app/acoes-sessao.ts:sair']);
+  const GUARDA = 'recusarEscritaNaDemo();';
   const raiz = fileURLToPath(new URL('../', import.meta.url));
-  const arquivos = (readdirSync(join(raiz, 'app'), { recursive: true }) as string[])
-    .filter((arquivo) => /\.tsx?$/.test(arquivo))
-    .map((arquivo) => join('app', arquivo).split(sep).join('/'));
+  const arquivos = ['app', 'components', 'lib'].flatMap((pasta) =>
+    (readdirSync(join(raiz, pasta), { recursive: true }) as string[])
+      .filter((arquivo) => /\.tsx?$/.test(arquivo))
+      .map((arquivo) => join(pasta, arquivo).split(sep).join('/')),
+  );
+  const fonteDe = (arquivo: string) => readFileSync(join(raiz, arquivo), 'utf8');
+  /** Diretiva no topo do arquivo, depois de comentários de linha ou de bloco. */
+  const DIRETIVA_NO_TOPO = /^(\s*(\/\/[^\n]*|\/\*[\s\S]*?\*\/))*\s*['"]use server['"]/;
 
-  it('toda Server Function exportada começa por recusarEscritaNaDemo()', () => {
+  /** Primeira linha não vazia depois da primeira linha (a partir de `inicio`) que termina em `{`. */
+  function primeiraInstrucao(fonte: string, inicio: number): string {
+    const linhas = fonte.slice(inicio).split('\n');
+    const abre = linhas.findIndex((linha) => linha.trimEnd().endsWith('{'));
+    return linhas.slice(abre + 1).find((linha) => linha.trim() !== '')?.trim() ?? '';
+  }
+
+  it('toda Server Function exportada de arquivo "use server" começa por recusarEscritaNaDemo()', () => {
     const semGuarda: string[] = [];
     let total = 0;
     for (const arquivo of arquivos) {
-      const fonte = readFileSync(join(raiz, arquivo), 'utf8');
-      if (!/^\s*(\/\/.*\n\s*)*['"]use server['"]/.test(fonte)) continue;
-      for (const casamento of fonte.matchAll(/export async function (\w+)\([^)]*\)[^{]*\{\n\s*([^\n]*)/g)) {
+      const fonte = fonteDe(arquivo);
+      if (!DIRETIVA_NO_TOPO.test(fonte)) continue;
+      const exportadas = /export\s+(?:async\s+function\s+(\w+)|const\s+(\w+)\s*=\s*async\b)/g;
+      for (const casamento of fonte.matchAll(exportadas)) {
         total += 1;
-        const chave = `${arquivo}:${casamento[1]}`;
+        const chave = `${arquivo}:${casamento[1] ?? casamento[2]}`;
         if (LIBERADAS.has(chave)) continue;
-        if (casamento[2]?.trim() !== 'recusarEscritaNaDemo();') semGuarda.push(chave);
+        if (primeiraInstrucao(fonte, casamento.index) !== GUARDA) semGuarda.push(chave);
       }
     }
     expect(total).toBeGreaterThanOrEqual(11);
+    expect(semGuarda).toEqual([]);
+  });
+
+  it('Server Function inline ("use server" dentro de função) também começa pela guarda', () => {
+    const semGuarda: string[] = [];
+    for (const arquivo of arquivos) {
+      const fonte = fonteDe(arquivo);
+      const semTopo = fonte.replace(DIRETIVA_NO_TOPO, '');
+      for (const casamento of semTopo.matchAll(/^\s*['"]use server['"];?\s*$/gm)) {
+        const seguinte = semTopo
+          .slice(casamento.index + casamento[0].length)
+          .split('\n')
+          .find((linha) => linha.trim() !== '');
+        if (seguinte?.trim() !== GUARDA) semGuarda.push(arquivo);
+      }
+    }
     expect(semGuarda).toEqual([]);
   });
 
@@ -300,7 +330,7 @@ describe('guarda estrutural: escrita nova não escapa do modo demo', () => {
     const semGuarda = arquivos
       .filter((arquivo) => /(^|\/)route\.ts$/.test(arquivo))
       .filter((arquivo) => {
-        const fonte = readFileSync(join(raiz, arquivo), 'utf8');
+        const fonte = fonteDe(arquivo);
         return /export (async )?function (POST|PUT|PATCH|DELETE)\b/.test(fonte) && !fonte.includes('respostaRecusaDemo()');
       });
     expect(semGuarda).toEqual([]);

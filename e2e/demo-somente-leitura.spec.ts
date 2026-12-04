@@ -88,7 +88,9 @@ test.describe('demonstração somente leitura', () => {
     expect(resposta.status()).toBe(403);
   });
 
-  test('nada foi escrito em DATABASE_PATH', () => {
+  // DATABASE_PATH aponta para um arquivo inexistente: as telas acima só abriram porque o banco veio da
+  // memória (obterBanco() lançaria "não existe"). Aqui fica provado que ninguém criou o arquivo.
+  test('DATABASE_PATH continua inexistente depois de navegar e tentar gravar', () => {
     expect(existsSync(BANCO_PROIBIDO_DEMO)).toBe(false);
   });
 });

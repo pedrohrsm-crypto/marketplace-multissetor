@@ -1,8 +1,8 @@
 // F8 · Modo demonstração somente leitura (`DEMO_SOMENTE_LEITURA=1`), para publicar as telas num
-// host de sistema de arquivos só leitura. A regra mora AQUI: quem grava chama
-// `recusarEscritaNaDemo()` antes de tudo; o banco da demo (lib/db/demo.ts) é montado em memória
-// a partir das migrations e do seed e fica com `PRAGMA query_only = ON` (segunda barreira).
-import { redirect } from 'next/navigation';
+// host de sistema de arquivos só leitura. A regra "está no modo demo?" mora AQUI, sem dependência do
+// Next (lib/sessao/assinatura.ts e lib/pagamentos/index.ts a usam e rodam no Node puro).
+// A guarda das Server Functions, que precisa do `redirect` do Next, fica em lib/demo-guarda.ts.
+// O banco da demo (lib/db/demo.ts) é montado em memória e fica com `PRAGMA query_only = ON`.
 
 /** Liga o modo demo. Só o valor exato "1" liga: um valor digitado errado não abre escrita por engano. */
 export function modoDemo(): boolean {
@@ -17,14 +17,6 @@ export const MENSAGEM_DEMO =
 
 export const URL_README_COMO_RODAR =
   'https://github.com/pedrohrsm-crypto/marketplace-multissetor#como-rodar';
-
-/**
- * Guarda de toda Server Function que grava. No modo demo interrompe com redirect para a página
- * de aviso, sem ler o formulário nem tocar no banco; fora dele não faz nada.
- */
-export function recusarEscritaNaDemo(): void {
-  if (modoDemo()) redirect(ROTA_AVISO_DEMO);
-}
 
 /** Resposta dos Route Handlers que gravam (webhook): 403 no modo demo, `null` fora dele. */
 export function respostaRecusaDemo(): Response | null {

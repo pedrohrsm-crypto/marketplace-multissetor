@@ -1,12 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
 import { BANCO_PROIBIDO_DEMO } from './e2e/demo-constantes.ts';
 
-// Porta fixa por padrão (3100); `PORT` no ambiente permite rodar duas suítes em paralelo sem colisão.
+// Porta fixa por padrão (3100); `PORT` (e `PORT_DEMO`, F8) no ambiente permitem rodar duas suítes em paralelo sem colisão.
 const PORTA_DO_AMBIENTE = Number(process.env.PORT);
 const PORTA = Number.isInteger(PORTA_DO_AMBIENTE) && PORTA_DO_AMBIENTE > 0 ? PORTA_DO_AMBIENTE : 3100;
 const URL_BASE = `http://localhost:${PORTA}`;
-// F8: segundo servidor, o MESMO build, com DEMO_SOMENTE_LEITURA=1 (porta seguinte).
-const PORTA_DEMO = PORTA + 1;
+// F8: segundo servidor, o MESMO build, com DEMO_SOMENTE_LEITURA=1. Porta em `PORT_DEMO` (padrão: PORT + 100),
+// longe da faixa usada para rodar duas suítes lado a lado só trocando `PORT`.
+const PORTA_DEMO_DO_AMBIENTE = Number(process.env.PORT_DEMO);
+const PORTA_DEMO =
+  Number.isInteger(PORTA_DEMO_DO_AMBIENTE) && PORTA_DEMO_DO_AMBIENTE > 0 ? PORTA_DEMO_DO_AMBIENTE : PORTA + 100;
 const URL_DEMO = `http://localhost:${PORTA_DEMO}`;
 
 // Ambiente do servidor de e2e: banco próprio (recriado a cada execução) e segredo fictício

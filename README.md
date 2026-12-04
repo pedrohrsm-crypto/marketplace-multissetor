@@ -211,8 +211,9 @@ A demonstração online roda na Vercel (plano gratuito), onde o disco da funçã
 - **Banco em memória por instância:** na primeira requisição, o app aplica as migrations de
   `db/migrations/` e o seed num SQLite `:memory:` e liga `PRAGMA query_only` (segunda barreira).
   `DATABASE_PATH` é ignorado e nada é gravado em `./data`; cada instância nova recomeça do seed.
-- **Escrita recusada num lugar só:** `lib/demo.ts` (`recusarEscritaNaDemo()` no início de toda Server
-  Function que grava; o webhook responde 403). Um teste falha se uma Server Function nova não chamar a guarda.
+- **Escrita recusada num lugar só:** `lib/demo.ts` decide o modo; `recusarEscritaNaDemo()` abre toda Server
+  Function que grava e o webhook responde 403. Um teste varre `app/`, `components/` e `lib/` e falha se uma
+  Server Function nova (exportada ou inline) não começar pela guarda.
 - **Pagamento só simulado:** `PAGAMENTOS_MODO` e `MP_ACCESS_TOKEN` são ignorados.
 - **Sessão:** o login de demonstração continua (só troca o cookie). `SESSION_SECRET` próprio é
   obrigatório; o valor de exemplo do `.env.example` é recusado.

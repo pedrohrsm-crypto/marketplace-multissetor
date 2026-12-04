@@ -9,7 +9,7 @@ import {
   type ErrosAnuncio,
 } from '@/lib/dominio/anuncios.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
-import { recusarEscritaNaDemo } from '@/lib/demo.ts';
+import { recusarEscritaNaDemo } from '@/lib/demo-guarda.ts';
 
 export type EstadoFormularioAnuncio = {
   /** Sobe a cada envio devolvido: a tela remonta o formulário com os valores (o <select> não reaplica defaultValue). */

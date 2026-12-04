@@ -21,7 +21,7 @@ import { montarAvisoSimulado, tratarWebhook } from '@/lib/pagamentos/webhook.ts'
 import { obterPedido, type Pedido } from '@/lib/dominio/pedidos.ts';
 import type { ProvedorPagamento } from '@/lib/pagamentos/tipos.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
-import { recusarEscritaNaDemo } from '@/lib/demo.ts';
+import { recusarEscritaNaDemo } from '@/lib/demo-guarda.ts';
 
 /**
  * Cria a cobrança no provedor. Se o provedor falhar, o pedido continua em /pedidos (pagar de novo

@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
 import { bloquearPeriodo, desbloquearPeriodo, ErroCalendario, mesValido } from '@/lib/dominio/calendario.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
-import { recusarEscritaNaDemo } from '@/lib/demo.ts';
+import { recusarEscritaNaDemo } from '@/lib/demo-guarda.ts';
 
 function texto(valor: FormDataEntryValue | null): string {
   return typeof valor === 'string' ? valor : '';
