@@ -3,14 +3,14 @@
 > Único escritor: o PM. Atualizado em 2026-12-04 · Sprint atual: [2026-S49](sprints/2026-S49.md)
 > WIP de execução: **2** (D5). Ordem pelas dependências.
 
-| # | Frente | Issue | Depende de | Classe | Modelo | Coluna | Sessão | PR |
-|---|---|---|---|---|---|---|---|---|
-| F1 | fundacao | #1 | — | estrutural | Opus | Concluída (03-Dez) | arquivada | #11 |
-| F2 | catalogo-admin | #2 | F1 | padrão | Opus | Concluída (04-Dez) | arquivada | #13 |
-| F3 | checkout-pagamentos | #3 | F1 (usa `calcularTaxa` da F2) | padrão | Opus | Concluída (04-Dez) | arquivada | #14 |
-| F4 | calendario-aluguel | #4 | F1, F3 | padrão | Sonnet | Concluída (04-Dez) | arquivada | #17 |
-| F5 | painel-anunciante | #5 | F1, F2, F3 | padrão | Sonnet | Concluída (04-Dez) | arquivada | #16 |
-| F6 | readme-demo | #6 (+ #12) | F1–F5 (começo antecipado) | data-fixa | Sonnet | Execução (04-Dez) | `session_016M95sb8cq2nEtrz8MkWxdm` | — |
+| # | Frente | Issue | Depende de | Classe | Coluna | Sessão | PR |
+|---|---|---|---|---|---|---|---|
+| F1 | fundacao | #1 | — | estrutural | Concluída (03-Dez) | arquivada | #11 |
+| F2 | catalogo-admin | #2 | F1 | padrão | Concluída (04-Dez) | arquivada | #13 |
+| F3 | checkout-pagamentos | #3 | F1 (usa `calcularTaxa` da F2) | padrão | Concluída (04-Dez) | arquivada | #14 |
+| F4 | calendario-aluguel | #4 | F1, F3 | padrão | Concluída (04-Dez) | arquivada | #17 |
+| F5 | painel-anunciante | #5 | F1, F2, F3 | padrão | Concluída (04-Dez) | arquivada | #16 |
+| F6 | readme-demo | #6 (+ #12) | F1–F5 (começo antecipado) | data-fixa | Execução (04-Dez) | `session_016M95sb8cq2nEtrz8MkWxdm` | — |
 
 ## Riscos e decisões
 | ID | Issue | Exposição | Resposta |
