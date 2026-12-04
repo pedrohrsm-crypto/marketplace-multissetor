@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { abrirBanco, emTransacao, exigirMudancas, obterBanco } from '../lib/db/index.ts';
+import { abrirBanco, emTransacao, exigirMudancas, obterBanco, VERSAO_SCHEMA } from '../lib/db/index.ts';
 import { bancoMigrado, contar } from './ajuda.ts';
 
 describe('helpers de banco', () => {
@@ -63,6 +63,6 @@ describe('obterBanco', () => {
     const caminho = join(mkdtempSync(join(tmpdir(), 'banco-')), 'velho.db');
     abrirBanco(caminho).close(); // arquivo existe, sem migrations
     vi.stubEnv('DATABASE_PATH', caminho);
-    expect(() => obterBanco()).toThrow(/versão de schema 0, o código espera 1.*db:migrar/);
+    expect(() => obterBanco()).toThrow(new RegExp(`versão de schema 0, o código espera ${VERSAO_SCHEMA}.*db:migrar`));
   });
 });

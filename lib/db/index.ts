@@ -12,7 +12,7 @@ export const CAMINHO_PADRAO_BANCO = './data/marketplace.db';
  * Versão de schema que este código espera (= número da última migration em db/migrations).
  * Toda migration nova sobe esta constante; tests/migracoes.test.ts confere a igualdade.
  */
-export const VERSAO_SCHEMA = 1;
+export const VERSAO_SCHEMA = 2;
 
 /** Caminho do arquivo do banco: `DATABASE_PATH` ou `./data/marketplace.db`. */
 export function caminhoDoBanco(): string {

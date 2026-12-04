@@ -64,13 +64,22 @@ export default async function PaginaAnuncio({ params }: PageProps<'/anuncio/[id]
       <p className="suave">Anunciado por {anuncio.anuncianteNome}</p>
       {anuncio.status === 'aprovado' ? (
         <div className="anuncio__acao">
-          {/* Checkout (F3) e reserva (F4) ainda não existem: o botão fica desabilitado. */}
-          <button type="button" className="botao" disabled aria-describedby="acao-em-breve">
-            {ACAO_POR_SETOR[anuncio.setor]}
-          </button>
-          <span id="acao-em-breve" className="suave">
-            em breve
-          </span>
+          {anuncio.setor === 'aluguel' ? (
+            <>
+              {/* Reserva com datas é da F4 (calendário): até lá o botão fica desabilitado. */}
+              <button type="button" className="botao" disabled aria-describedby="acao-em-breve">
+                {ACAO_POR_SETOR[anuncio.setor]}
+              </button>
+              <span id="acao-em-breve" className="suave">
+                em breve
+              </span>
+            </>
+          ) : (
+            // Checkout da F3: a rota exige perfil cliente (sem sessão, vai para /entrar).
+            <Link href={`/checkout/${anuncio.id}`} className="botao">
+              {ACAO_POR_SETOR[anuncio.setor]}
+            </Link>
+          )}
         </div>
       ) : null}
     </article>

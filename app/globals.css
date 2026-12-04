@@ -20,6 +20,9 @@
   --cor-pendente: hsl(35 90% 26%);
   --cor-pendente-fundo: hsl(45 100% 90%);
   --cor-campo-fundo: hsl(0 0% 100%);
+  /* QR fictício (F3): contraste de papel nos dois temas. */
+  --cor-qr-fundo: hsl(0 0% 100%);
+  --cor-qr-celula: hsl(0 0% 8%);
   /* E-mail renderizado sem estilo próprio: fundo de papel nos dois temas. */
   --cor-previa-email: hsl(0 0% 100%);
 
@@ -48,6 +51,7 @@
   --borda: 0.0625rem;
   --largura-max: 72rem;
   --altura-placeholder: 6rem;
+  --lado-qr: 10rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -72,6 +76,8 @@
     --cor-pendente: hsl(45 90% 72%);
     --cor-pendente-fundo: hsl(40 50% 18%);
     --cor-campo-fundo: hsl(222 20% 11%);
+    --cor-qr-fundo: hsl(0 0% 96%);
+    --cor-qr-celula: hsl(0 0% 8%);
     --cor-previa-email: hsl(0 0% 96%);
 
     --cor-setor-comida: hsl(18 85% 70%);
@@ -623,4 +629,105 @@ textarea {
 
 .preco--grande {
   font-size: var(--texto-medio);
+}
+
+/* Checkout, pagamento simulado e pedidos (F3). Formulário, campo e botão de perigo vêm da F2. */
+.checkout,
+.pagamento-simulado {
+  height: auto;
+  margin-bottom: var(--espaco-6);
+}
+
+fieldset.campo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.campo > span,
+.campo > legend {
+  font-weight: 600;
+  padding: 0;
+}
+
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-3);
+  align-items: center;
+}
+
+.alerta {
+  background: var(--cor-perigo-fundo);
+  color: var(--cor-perigo);
+  padding: var(--espaco-2) var(--espaco-4);
+  border-radius: var(--raio);
+}
+
+.aviso-bloco {
+  background: var(--cor-aviso-fundo);
+  color: var(--cor-aviso-texto);
+  padding: var(--espaco-3) var(--espaco-4);
+  border-radius: var(--raio);
+}
+
+.pix-simulado {
+  display: grid;
+  gap: var(--espaco-3);
+  justify-items: start;
+}
+
+.qr-ficticio {
+  width: var(--lado-qr);
+  height: var(--lado-qr);
+  max-width: 100%;
+  color: var(--cor-qr-celula);
+  fill: currentColor;
+  border: calc(var(--borda) * 8) solid var(--cor-qr-fundo);
+  border-radius: var(--raio);
+}
+
+.qr-ficticio__fundo {
+  fill: var(--cor-qr-fundo);
+}
+
+.lista-pedidos {
+  display: grid;
+  gap: var(--espaco-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pedido[aria-current='true'] {
+  border-color: var(--cor-primaria);
+  box-shadow: inset 0 0 0 var(--borda) var(--cor-primaria);
+}
+
+/* Data e valor quebram no espaço, não no meio do número. */
+.pedido .dados dd {
+  overflow-wrap: break-word;
+}
+
+.etiqueta--pago {
+  background: var(--cor-sucesso-fundo);
+  color: var(--cor-sucesso);
+}
+
+.etiqueta--cancelado,
+.etiqueta--expirado {
+  background: var(--cor-perigo-fundo);
+  color: var(--cor-perigo);
+}
+
+.etiqueta--aguardando_pagamento {
+  background: var(--cor-pendente-fundo);
+  color: var(--cor-pendente);
 }

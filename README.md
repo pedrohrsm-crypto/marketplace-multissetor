@@ -19,6 +19,10 @@ npm run dev        # http://localhost:3000
 
 - `/entrar` — escolha um perfil fictício (cliente, anunciante ou administrador).
 - `/dev/emails` — caixa de saída de desenvolvimento (nenhum e-mail real é enviado).
+- `/checkout/<id do anúncio>` — compra de comida ou serviço (perfil cliente). No modo simulado (padrão)
+  a tela neutra "Pagamento simulado" tem os botões Aprovar e Recusar; `/pedidos` lista os pedidos.
+- Modo sandbox: `PAGAMENTOS_MODO=mercadopago`, `MP_ACCESS_TOKEN` de **teste** e `MP_WEBHOOK_SECRET`
+  (veja `.env.example`). O aviso de pagamento só chega com `APP_URL` pública em https.
 
 ## Portões
 

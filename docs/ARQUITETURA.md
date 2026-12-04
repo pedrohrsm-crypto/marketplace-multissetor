@@ -52,9 +52,18 @@ datas de calendário `AAAA-MM-DD` com **fim exclusivo**.
 `pedidos(anuncio_id, status)`, `pagamentos(pedido_id)`, `bloqueios_calendario(anuncio_id, data_inicio, data_fim)`,
 `emails(criado_em)`.
 
-**Fica para as próximas frentes** (regra num lugar só): transições de status do pedido e checagem de
-sobreposição de datas (com `emTransacao`, que abre `BEGIN IMMEDIATE`). A taxa e a moderação de
-anúncios já moram em `lib/dominio/` (F2).
+### Schema (002_cobrancas_simuladas, F3)
+
+| Tabela | Colunas principais | Restrições |
+|---|---|---|
+| `cobrancas_simuladas` | `id` (`sim_<uuid>`), `pedido_id`, `metodo`, `valor_centavos`, `status`, `decidido_em` | status ∈ pendente/aprovado/recusado; decidida ⇔ `decidido_em` |
+
+É o "lado do provedor" no modo simulado: o webhook consulta o status aqui, como consultaria a API no
+sandbox. Os registros do app seguem em `pagamentos` e `eventos_webhook`.
+
+**Fica para as próximas frentes** (regra num lugar só): checagem de sobreposição de datas (F4, com
+`emTransacao`, que abre `BEGIN IMMEDIATE`). A taxa e a moderação de anúncios moram em `lib/dominio/`
+(F2); a máquina de status do pedido, em `lib/dominio/pedidos.ts` (F3).
 
 ## Funções públicas
 
@@ -108,7 +117,7 @@ desenvolvimento, sem ele, o processo gera um segredo aleatório.
 | Rota | Quem | O que faz |
 |---|---|---|
 | `/setor/[slug]` (`?q=`) | todos | Catálogo do setor, só aprovados; busca por título (contém). Slug fora de comida/servicos/aluguel → 404. |
-| `/anuncio/[id]` | todos / dono / admin | Aprovado é público; pendente e rejeitado só para o dono e o admin (os demais recebem 404, igual a inexistente). Botão "Comprar"/"Contratar"/"Reservar" desabilitado ("em breve") até F3/F4. |
+| `/anuncio/[id]` | todos / dono / admin | Aprovado é público; pendente e rejeitado só para o dono e o admin (os demais recebem 404, igual a inexistente). Botão "Comprar"/"Contratar" leva a `/checkout/[id]` (F3); "Reservar" segue desabilitado ("em breve") até a F4. |
 | `/anunciante/anuncios` | anunciante | Os próprios anúncios, com status e motivo da rejeição. |
 | `/anunciante/anuncios/novo` | anunciante | Cria anúncio (entra `pendente`). Quem já publica tem o setor fixo (o do anúncio mais antigo). |
 | `/admin/aprovacoes` | admin | Fila de pendentes; aprovar ou rejeitar (motivo obrigatório, 5–300 caracteres). |
@@ -141,6 +150,35 @@ cliente, anunciante e sem sessão.
   UPDATE só casa com `status = 'pendente'` (duas moderações simultâneas não passam as duas).
 - `validarNovoAnuncio` (CRLF do navegador conta como 1 caractere), `lerPrecoEmCentavos("28,90") → 2890`
   (sem ponto flutuante; ponto de milhar só em grupos de 3: "1.50,00" é recusado).
+
+## Checkout e pagamentos (F3, #3)
+
+Rotas: `/checkout/[anuncioId]` (cliente; comida e serviços; o botão "Comprar"/"Contratar" de `/anuncio/[id]` leva para cá), `/pagamento/simulado/[id]` (só no modo
+simulado, só o dono do pedido), `/pedidos` (lista do cliente: pagar de novo, cancelar),
+`POST /api/webhooks/pagamentos`. Server Functions em `app/checkout/acoes.ts` (todas com
+`exigirPapel('cliente')` e conferência de dono).
+
+### `lib/dominio/pedidos.ts` — a única máquina de status do pedido
+- `criarPedido(db, { anuncioId, clienteId, metodo, quantidade?, dataInicio?, dataFim? })` — só anúncio
+  aprovado e perfil cliente; snapshot de `taxa_bps`; `expira_em` = +60 min. Aluguel exige datas e a
+  quantidade vira o número de noites (a **disponibilidade** é da F4: chame dentro do mesmo `emTransacao`).
+- `transicionarPedido(db, id, para)` — **única escrita de `pedidos.status`**:
+  `aguardando_pagamento → pago | cancelado | expirado`; os demais são finais; inválida lança `ErroPedido`.
+- `marcarPedidoPago` (transição + e-mails `pedido_confirmado` e `nova_venda`, tudo numa transação),
+  `cancelarPedido`, `expirarPedidosVencidos`, `aceitaPagamento` (regra única do prazo), `exigirPedidoPagavel`, `obterPedido`,
+  `listarPedidosDoCliente`, `obterOfertaParaCheckout`.
+
+### `lib/pagamentos/`
+- `tipos.ts` — `ProvedorPagamento { criarCobranca(pedido, metodo), consultarPagamento(id) }`.
+- `index.ts` — `modoPagamentos()`, `obterProvedor(db)`, `segredoWebhook()`, `urlDoApp()`.
+- `simulado.ts` — cobrança em `cobrancas_simuladas`; a página decide e dispara o mesmo webhook.
+- `mercadopago.ts` — sandbox: Pix por `POST /v1/payments` (`X-Idempotency-Key` por tentativa de cobrança),
+  cartão por preferência do checkout hospedado, consulta por `GET /v1/payments/{id}`; `fetch` injetável.
+- `assinatura.ts` — `x-signature: ts=…,v1=…`, HMAC-SHA256 hex do manifesto
+  `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`, comparação em tempo constante, janela de 5 min.
+- `webhook.ts` — `tratarWebhook(request, deps)`: 401 assinatura inválida/expirada; 400 corpo inválido;
+  evento repetido → 200 sem reprocessar (`eventos_webhook` UNIQUE); status sempre consultado na fonte;
+  valor divergente não paga; **500 em falha de banco ou da consulta** (nada fica gravado, o reenvio processa).
 
 ## Variáveis de ambiente
 Todas em `.env.example` com valor fictício. Sem nenhuma, `npm run dev` funciona (modo simulado).
