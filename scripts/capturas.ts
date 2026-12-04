@@ -10,7 +10,7 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium, type Locator, type Page } from '@playwright/test';
+import { chromium, type Locator, type Page, type Request } from '@playwright/test';
 
 const PORTA = Number(process.env.CAPTURAS_PORT ?? 3200);
 const URL_BASE = `http://localhost:${PORTA}`;
@@ -63,14 +63,26 @@ async function comServidor(fn: () => Promise<void>): Promise<void> {
     env: ambiente,
     stdio: 'ignore',
   });
+  // Registrados já no spawn: se o app morrer logo (ex.: sem `npm run build`), o erro aparece
+  // em vez de a espera da porta seguir até o limite e o encerramento ficar pendurado.
+  let falhaDoServidor: Error | null = null;
+  const saiu = new Promise<void>((resolver) => {
+    servidor.once('exit', (codigo, sinal) => {
+      falhaDoServidor ??= new Error(`o servidor saiu (código ${codigo}, sinal ${sinal}); rodou "npm run build"?`);
+      resolver();
+    });
+    servidor.once('error', (erro) => {
+      falhaDoServidor = erro;
+      resolver();
+    });
+  });
   try {
-    await esperarServidor();
+    await Promise.race([esperarServidor(), saiu.then(() => Promise.reject(falhaDoServidor))]);
     await fn();
   } finally {
     // Espera o processo sair de verdade: um servidor antigo ainda na porta serviria a próxima
     // passada com o banco da anterior.
-    const saiu = new Promise<void>((r) => servidor.once('exit', () => r()));
-    servidor.kill('SIGTERM');
+    if (servidor.exitCode === null && servidor.signalCode === null) servidor.kill('SIGTERM');
     await saiu;
   }
 }
@@ -85,18 +97,34 @@ function proximoMes(): (n: number) => string {
 
 /**
  * Clica e espera o resultado aparecer. Um clique em formulário logo após a navegação pode ser
- * engolido pela hidratação (visto a 360 px: o primeiro clique não envia, o segundo envia);
- * então repete o clique até o resultado aparecer.
+ * engolido pela hidratação (visto a 360 px: o primeiro clique não envia, o segundo envia). Só
+ * repete o clique se **nenhum POST partiu** desde o clique anterior: se o envio saiu e está
+ * lento, apenas espera, para nunca criar pedido, anúncio ou reserva em duplicidade.
  */
 async function submeter(botao: Locator, resultado: Locator): Promise<void> {
-  for (let tentativa = 1; ; tentativa++) {
-    await botao.click();
-    try {
-      await resultado.first().waitFor({ timeout: 4000 });
-      return;
-    } catch (erro) {
-      if (tentativa >= 4) throw erro;
+  const page = botao.page();
+  let posts = 0;
+  const contar = (r: Request) => {
+    if (r.method() === 'POST') posts += 1;
+  };
+  page.on('request', contar);
+  try {
+    for (let tentativa = 1; ; tentativa++) {
+      const antes = posts;
+      await botao.click();
+      try {
+        await resultado.first().waitFor({ timeout: 4000 });
+        return;
+      } catch (erro) {
+        if (posts > antes) {
+          await resultado.first().waitFor({ timeout: 30_000 }); // enviado: só falta responder
+          return;
+        }
+        if (tentativa >= 4) throw erro;
+      }
     }
+  } finally {
+    page.off('request', contar);
   }
 }
 
@@ -259,38 +287,55 @@ function converterEmGif(video: string, destino: string): void {
   executar('ffmpeg', ['-y', '-loglevel', 'error', '-i', video, '-t', String(LIMITE_GIF_SEGUNDOS), '-vf', filtro, '-loop', '0', destino]);
 }
 
+function duracaoEmSegundos(arquivo: string): number {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', arquivo], { encoding: 'utf8' });
+  const valor = Number(r.stdout.trim());
+  if (r.status !== 0 || !Number.isFinite(valor) || valor <= 0) throw new Error('o ffprobe não mediu a duração (ele está no PATH?)');
+  return valor;
+}
+
 async function main(): Promise<void> {
-  // Recomeça limpo: nenhuma captura velha sobrevive a uma tela que mudou de nome.
-  rmSync(PASTA_IMG, { recursive: true, force: true });
+  const rapido = Boolean(process.env.CAPTURAS_RAPIDO);
+  if (!rapido) {
+    // Falha cedo, antes de apagar qualquer imagem.
+    for (const ferramenta of ['ffmpeg', 'ffprobe']) {
+      if (spawnSync(ferramenta, ['-version'], { stdio: 'ignore' }).status !== 0) {
+        throw new Error(`${ferramenta} não encontrado no PATH`);
+      }
+    }
+    // Recomeça limpo: nenhuma captura velha sobrevive a uma tela que mudou de nome.
+    rmSync(PASTA_IMG, { recursive: true, force: true });
+  }
   mkdirSync(PASTA_IMG, { recursive: true });
-  const passadas: Passada[] = process.env.CAPTURAS_RAPIDO ? [{ tema: 'claro', largura: 360, video: false }] : [
-    { tema: 'claro', largura: 1280, video: false },
-    { tema: 'escuro', largura: 1280, video: false },
-    { tema: 'claro', largura: 360, video: false },
-    { tema: 'escuro', largura: 360, video: false },
-  ];
+  // CAPTURAS_RAPIDO: iteração de desenvolvimento — uma passada (360 px, claro), sem GIF, sem apagar nada.
+  const passadas: Passada[] = rapido
+    ? [{ tema: 'claro', largura: 360, video: false }]
+    : [
+        { tema: 'claro', largura: 1280, video: false },
+        { tema: 'escuro', largura: 1280, video: false },
+        { tema: 'claro', largura: 360, video: false },
+        { tema: 'escuro', largura: 360, video: false },
+      ];
   for (const passada of passadas) {
     console.log(`Prints: ${passada.largura} px, tema ${passada.tema}`);
     await comServidor(() => passadaDePrints(passada));
   }
+  if (rapido) return;
 
-  if (process.env.CAPTURAS_RAPIDO) return; // iteração de desenvolvimento: sem GIF
   console.log('GIF: gravando a jornada');
   let video = '';
   await comServidor(async () => {
     video = await passadaDeVideo();
   });
+  // O limite vale para a jornada gravada: medir o vídeo de origem, não o GIF já cortado em 30 s.
+  const duracao = duracaoEmSegundos(video);
   const gif = join(PASTA_IMG, 'jornada.gif');
   converterEmGif(video, gif);
   const tamanho = statSync(gif).size;
-  const duracao = Number(
-    spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', gif], { encoding: 'utf8' }).stdout.trim() ||
-      spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video], { encoding: 'utf8' }).stdout.trim(),
-  );
-  console.log(`jornada.gif: ${(tamanho / 1024 / 1024).toFixed(2)} MB, ${duracao.toFixed(1)} s`);
+  console.log(`jornada.gif: ${(tamanho / 1024 / 1024).toFixed(2)} MB, ${duracao.toFixed(1)} s de jornada`);
   rmSync(PASTA_VIDEO, { recursive: true, force: true });
+  if (duracao > LIMITE_GIF_SEGUNDOS) throw new Error(`jornada com ${duracao.toFixed(1)} s, acima do limite de ${LIMITE_GIF_SEGUNDOS} s`);
   if (tamanho > LIMITE_GIF_BYTES) throw new Error(`GIF com ${tamanho} bytes, acima do limite de ${LIMITE_GIF_BYTES}`);
-  if (duracao > LIMITE_GIF_SEGUNDOS) throw new Error(`GIF com ${duracao.toFixed(1)} s, acima do limite de ${LIMITE_GIF_SEGUNDOS} s`);
 }
 
 main().catch((erro) => {

@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
 // Porta fixa por padrão (3100); `PORT` no ambiente permite rodar duas suítes em paralelo sem colisão.
-const PORTA = Number(process.env.PORT ?? 3100);
+const PORTA_DO_AMBIENTE = Number(process.env.PORT);
+const PORTA = Number.isInteger(PORTA_DO_AMBIENTE) && PORTA_DO_AMBIENTE > 0 ? PORTA_DO_AMBIENTE : 3100;
 const URL_BASE = `http://localhost:${PORTA}`;
 
 // Ambiente do servidor de e2e: banco próprio (recriado a cada execução) e segredo fictício

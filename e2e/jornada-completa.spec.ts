@@ -129,6 +129,7 @@ test('jornada completa: anúncio → aprovação e taxa → comida (Pix) → ser
     await page.getByRole('link', { name: 'Reservar' }).click();
     await page.getByRole('link', { name: /^Próximo mês/ }).click();
     await page.locator(`[data-dia="${dia(4)}"]`).click();
+    await expect(page.getByText(/Agora escolha o dia de saída/)).toBeVisible();
     await page.locator(`[data-dia="${dia(6)}"]`).click();
     await expect(page.getByTestId('noites-reserva')).toHaveText('2');
     await expect(page.getByTestId('total-reserva')).toContainText('620,00');
