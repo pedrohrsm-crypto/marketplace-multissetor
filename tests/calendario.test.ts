@@ -330,7 +330,7 @@ describe('expiração e cancelamento liberam as datas; pagamento mantém', () =>
     const texto = String(emails.find((e) => e.template === 'reserva_confirmada')?.texto);
     expect(texto).toContain('10/01/2027');
     expect(texto).toContain('13/01/2027');
-    expect(texto).toContain('3 noite(s)');
+    expect(texto).toContain('Noites: 3');
     expect(texto).toMatch(/1\.260,00/); // 3 × R$ 420,00 vindos de totalCentavos
   });
 });

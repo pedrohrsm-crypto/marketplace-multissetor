@@ -916,3 +916,127 @@ a.calendario__dia:hover {
 .reserva-resumo .opcao input {
   width: auto;
 }
+
+/* F5 painel-anunciante: resumo do mês, filtros, tabela que empilha em tela estreita e filtro da caixa de e-mails. */
+.resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: var(--espaco-3);
+  margin: 0 0 var(--espaco-3);
+}
+
+.resumo__item {
+  background: var(--cor-superficie);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio);
+  padding: var(--espaco-3) var(--espaco-4);
+}
+
+.resumo__item--destaque {
+  border-color: var(--cor-primaria);
+}
+
+.resumo dt {
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-pequeno);
+}
+
+.resumo dd {
+  margin: 0;
+  font-size: var(--texto-medio);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.filtros-pedido {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+  margin: 0 0 var(--espaco-4);
+  padding: 0;
+  list-style: none;
+}
+
+.filtros-pedido a {
+  display: inline-block;
+  padding: var(--espaco-1) var(--espaco-3);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.filtros-pedido a[aria-current='true'] {
+  background: var(--cor-primaria);
+  border-color: var(--cor-primaria);
+  color: var(--cor-primaria-texto);
+  font-weight: 600;
+}
+
+.bloco {
+  display: block;
+  font-size: var(--texto-pequeno);
+  font-weight: 400;
+}
+
+/* `.so-leitor` vem do bloco da F4 (mesmas regras). */
+
+.tabela--empilhada th[scope='row'] {
+  font-weight: 600;
+}
+
+@media (max-width: 45rem) {
+  .tabela--empilhada thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: var(--borda);
+    height: var(--borda);
+    overflow: hidden;
+  }
+
+  .tabela--empilhada,
+  .tabela--empilhada tbody,
+  .tabela--empilhada tr,
+  .tabela--empilhada th,
+  .tabela--empilhada td {
+    display: block;
+  }
+
+  .tabela--empilhada tr {
+    margin-bottom: var(--espaco-3);
+    border: var(--borda) solid var(--cor-borda);
+    border-radius: var(--raio);
+  }
+
+  .tabela--empilhada td {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--espaco-3);
+    text-align: right;
+  }
+
+  .tabela--empilhada td::before {
+    content: attr(data-rotulo);
+    flex: none;
+    font-weight: 600;
+    text-align: left;
+  }
+}
+
+.filtro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2) var(--espaco-3);
+  margin: var(--espaco-4) 0;
+}
+
+.filtro select {
+  min-width: 0;
+}
+
+/* F5: a prévia do e-mail mostra a mensagem inteira, sem rolagem interna em tela estreita. */
+.previa-email {
+  min-height: 36rem;
+}
