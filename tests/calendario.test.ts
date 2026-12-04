@@ -22,6 +22,7 @@ import {
   type CodigoErroCalendario,
 } from '../lib/dominio/calendario.ts';
 import {
+  aceitaPagamento,
   cancelarPedido,
   criarPedido,
   ErroPedido,
@@ -295,6 +296,15 @@ describe('expiração e cancelamento liberam as datas; pagamento mantém', () =>
     expect(codigoDoErro(() => pedirAluguel(ctx, '2027-01-11', '2027-01-12', MAIS_DE_UMA_HORA, ctx.fabio))).toBe('sem erro');
   });
 
+  it('pedido sem prazo (expira_em NULL) continua segurando as datas: é a mesma regra de aceitaPagamento', () => {
+    const ctx = bancoSemeado();
+    const pedido = pedirAluguel(ctx, '2027-01-10', '2027-01-13');
+    ctx.db.prepare('UPDATE pedidos SET expira_em = NULL WHERE id = ?').run(pedido.id);
+    expect(aceitaPagamento({ status: 'aguardando_pagamento', expiraEm: null }, MAIS_DE_UMA_HORA)).toBe(true);
+    expect(estadoDasNoites(ctx.db, ctx.chale, '2027-01-10', '2027-01-11', MAIS_DE_UMA_HORA)[0]?.estado).toBe('pendente');
+    expect(codigoDoErro(() => pedirAluguel(ctx, '2027-01-11', '2027-01-12', MAIS_DE_UMA_HORA, ctx.fabio))).toBe('indisponivel');
+  });
+
   it('cancelar libera as datas na hora', () => {
     const ctx = bancoSemeado();
     const pedido = pedirAluguel(ctx, '2027-01-10', '2027-01-13');
@@ -317,7 +327,11 @@ describe('expiração e cancelamento liberam as datas; pagamento mantém', () =>
     marcarPedidoPago(ctx.db, pedido.id, AGORA);
     const emails = ctx.db.prepare('SELECT template, texto FROM emails WHERE template IN (?, ?, ?)').all('reserva_confirmada', 'pedido_confirmado', 'nova_venda');
     expect(emails.map((e) => e.template).sort()).toEqual(['nova_venda', 'reserva_confirmada']);
-    expect(String(emails.find((e) => e.template === 'reserva_confirmada')?.texto)).toContain('10/01/2027');
+    const texto = String(emails.find((e) => e.template === 'reserva_confirmada')?.texto);
+    expect(texto).toContain('10/01/2027');
+    expect(texto).toContain('13/01/2027');
+    expect(texto).toContain('3 noite(s)');
+    expect(texto).toMatch(/1\.260,00/); // 3 × R$ 420,00 vindos de totalCentavos
   });
 });
 
@@ -379,6 +393,33 @@ describe('reserva concorrente (duas conexões, duas transações)', () => {
 
     // Com a primeira confirmada, a segunda enxerga a reserva e é recusada pela regra.
     expect(codigoDoErro(() => reservar(b, { anuncioId: anuncio, inicio: '2027-01-10', fim: '2027-01-13', pedidoId: pedidoB }, AGORA))).toBe('indisponivel');
+    expect(contar(a, "SELECT count(*) AS n FROM bloqueios_calendario WHERE motivo = 'reserva'")).toBe(1);
+  });
+
+  it('a outra conexão tenta reservar ENTRE a checagem e o INSERT da primeira: sobra 1 reserva (checar + gravar é uma transação)', () => {
+    const { a, b, anuncio, pedidoA, pedidoB } = doisBancos();
+    b.exec('PRAGMA busy_timeout = 0;');
+
+    // Gancho: no instante em que A prepara o INSERT (a checagem de A já passou), B tenta reservar as mesmas datas.
+    const prepararOriginal = a.prepare.bind(a);
+    let erroDeB: unknown = null;
+    let interceptou = false;
+    (a as { prepare: Banco['prepare'] }).prepare = ((sql: string) => {
+      if (!interceptou && sql.includes('INSERT INTO bloqueios_calendario')) {
+        interceptou = true;
+        try {
+          reservar(b, { anuncioId: anuncio, inicio: '2027-01-10', fim: '2027-01-13', pedidoId: pedidoB }, AGORA);
+        } catch (erro) {
+          erroDeB = erro;
+        }
+      }
+      return prepararOriginal(sql);
+    }) as Banco['prepare'];
+
+    reservar(a, { anuncioId: anuncio, inicio: '2027-01-10', fim: '2027-01-13', pedidoId: pedidoA }, AGORA);
+
+    expect(interceptou).toBe(true);
+    expect(erroDeB).toBeInstanceOf(Error); // B não consegue nem abrir a escrita enquanto A decide
     expect(contar(a, "SELECT count(*) AS n FROM bloqueios_calendario WHERE motivo = 'reserva'")).toBe(1);
   });
 

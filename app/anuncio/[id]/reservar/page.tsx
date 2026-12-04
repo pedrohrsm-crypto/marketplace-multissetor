@@ -20,7 +20,7 @@ import {
   somarMeses,
   ultimaEntradaPermitida,
 } from '@/lib/dominio/calendario.ts';
-import { calcularSubtotal } from '@/lib/dominio/pedidos.ts';
+import { calcularSubtotal, PRAZO_PAGAMENTO_MS } from '@/lib/dominio/pedidos.ts';
 import { calcularTaxa } from '@/lib/dominio/taxa.ts';
 import { formatarBps, formatarCentavos, formatarDataIso, rotuloUnidade } from '@/lib/formato.ts';
 import { modoPagamentos } from '@/lib/pagamentos/index.ts';
@@ -167,7 +167,7 @@ export default async function PaginaReservar({ params, searchParams }: PageProps
                 {modoPagamentos() === 'simulado'
                   ? 'Modo de demonstração: o pagamento é simulado e nenhum valor é cobrado.'
                   : 'Modo sandbox: você vai para o ambiente de teste do provedor. Nenhum valor real é cobrado.'}
-                {' '}As datas ficam guardadas por 1 hora enquanto o pagamento não é feito.
+                {' '}As datas ficam guardadas por {PRAZO_PAGAMENTO_MS / 60_000} minutos enquanto o pagamento não é feito.
               </p>
               <div className="acoes">
                 <button type="submit" className="botao">

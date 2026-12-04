@@ -2,12 +2,13 @@
 // Datas são `AAAA-MM-DD`; o intervalo é [entrada, saída): a noite da saída NÃO é ocupada, então a
 // saída de uma reserva pode ser a entrada de outra (mesmo dia de check-out/check-in).
 //
-// O que ocupa uma noite (`bloqueioAtivo`): bloqueio manual do anunciante, reserva de pedido `pago`
-// ou reserva de pedido `aguardando_pagamento` ainda dentro do prazo (`expira_em`). Pedido
+// O que ocupa uma noite (`estadoDoBloqueio`): bloqueio manual do anunciante, reserva de pedido `pago`
+// ou reserva de pedido que ainda `aceitaPagamento` (a regra do prazo é de pedidos.ts). Pedido
 // cancelado ou expirado (ou com prazo vencido) libera as datas SEM apagar a linha: a regra é a
 // leitura, então não há como a data ficar presa por um status que ninguém atualizou.
 import { emTransacao, exigirMudancas, inserir, type Banco } from '../db/index.ts';
-import { inteiro, texto, type Linha } from '../db/consultas.ts';
+import { inteiro, texto, umDe, type Linha } from '../db/consultas.ts';
+import { aceitaPagamento, STATUS_PEDIDO } from './pedidos.ts';
 
 export const NOITES_MINIMAS = 1;
 export const NOITES_MAXIMAS = 30;
@@ -151,27 +152,40 @@ export type Ocupacao = {
 export function ocupacoesNoPeriodo(db: Banco, anuncioId: number, inicio: string, fim: string, agora: Date): Ocupacao[] {
   const linhas = db
     .prepare(
-      `SELECT b.id, b.data_inicio, b.data_fim, b.motivo, b.pedido_id, p.status AS pedido_status
+      `SELECT b.id, b.data_inicio, b.data_fim, b.motivo, b.pedido_id, p.status AS pedido_status, p.expira_em AS pedido_expira_em
        FROM bloqueios_calendario b LEFT JOIN pedidos p ON p.id = b.pedido_id
        WHERE b.anuncio_id = :anuncio AND b.data_inicio < :fim AND b.data_fim > :inicio
-         AND (b.motivo = 'manual'
-              OR p.status = 'pago'
-              OR (p.status = 'aguardando_pagamento' AND p.expira_em > :agora))
        ORDER BY b.data_inicio, b.id`,
     )
-    .all({ anuncio: anuncioId, inicio, fim, agora: agora.toISOString() });
-  return linhas.map(paraOcupacao);
+    .all({ anuncio: anuncioId, inicio, fim });
+  // O prazo NÃO é reescrito aqui: quem diz se um pedido ainda segura as datas é `aceitaPagamento`.
+  const ocupacoes: Ocupacao[] = [];
+  for (const linha of linhas) {
+    const ocupacao = paraOcupacao(linha, agora);
+    if (ocupacao) ocupacoes.push(ocupacao);
+  }
+  return ocupacoes;
 }
 
-function paraOcupacao(linha: Linha): Ocupacao {
+/** `null` quando o bloqueio não ocupa mais nada (reserva de pedido cancelado, expirado ou com prazo vencido). */
+function paraOcupacao(linha: Linha, agora: Date): Ocupacao | null {
   const motivo = texto(linha, 'motivo');
-  const statusPedido = linha.pedido_status === null ? null : texto(linha, 'pedido_status');
   if (motivo !== 'manual' && motivo !== 'reserva') throw new Error(`Bloqueio com motivo inesperado: ${motivo}`);
+  let estado: Ocupacao['estado'];
+  if (motivo === 'manual') {
+    estado = 'bloqueado';
+  } else {
+    const status = umDe(STATUS_PEDIDO, linha, 'pedido_status');
+    const expiraEm = linha.pedido_expira_em === null ? null : texto(linha, 'pedido_expira_em');
+    if (status === 'pago') estado = 'reservado';
+    else if (aceitaPagamento({ status, expiraEm }, agora)) estado = 'pendente';
+    else return null;
+  }
   return {
     bloqueioId: inteiro(linha, 'id'),
     inicio: texto(linha, 'data_inicio'),
     fim: texto(linha, 'data_fim'),
-    estado: motivo === 'manual' ? 'bloqueado' : statusPedido === 'pago' ? 'reservado' : 'pendente',
+    estado,
     pedidoId: linha.pedido_id === null ? null : inteiro(linha, 'pedido_id'),
   };
 }

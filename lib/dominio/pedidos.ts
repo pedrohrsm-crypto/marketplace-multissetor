@@ -3,7 +3,7 @@
 import { emTransacao, exigirMudancas, inserir, type Banco } from '../db/index.ts';
 import { SETORES, type SlugSetor, type Unidade } from '../db/consultas.ts';
 import { enviarEmail } from '../email/index.ts';
-import { formatarCentavos, formatarDataIso } from '../formato.ts';
+import { formatarCentavos } from '../formato.ts';
 import { dataValida, noitesEntre, reservar } from './calendario.ts';
 import { calcularTaxa } from './taxa.ts';
 
@@ -314,12 +314,12 @@ export function marcarPedidoPago(db: Banco, pedidoId: number, agora: Date = new 
           template: 'reserva_confirmada',
           dados: {
             nome: texto(cliente, 'nome'),
-            titulo: pedido.anuncioTitulo,
             pedidoId,
-            total,
-            entrada: formatarDataIso(pedido.dataInicio),
-            saida: formatarDataIso(pedido.dataFim),
+            tituloAnuncio: pedido.anuncioTitulo,
+            dataInicio: pedido.dataInicio,
+            dataFim: pedido.dataFim,
             noites: pedido.quantidade,
+            totalCentavos: pedido.subtotalCentavos,
           },
         },
         db,

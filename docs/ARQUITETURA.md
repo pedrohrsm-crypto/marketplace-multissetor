@@ -62,7 +62,7 @@ datas de calendário `AAAA-MM-DD` com **fim exclusivo**.
 sandbox. Os registros do app seguem em `pagamentos` e `eventos_webhook`.
 
 **Fica para as próximas frentes** (regra num lugar só): checagem de sobreposição de datas (F4, com
-`emTransacao`, que abre `BEGIN IMMEDIATE`; entregue, ver "F4 · Calendário"). A taxa e a moderação de anúncios moram em `lib/dominio/`
+`emTransacao`, que abre `BEGIN IMMEDIATE`). A taxa e a moderação de anúncios moram em `lib/dominio/`
 (F2); a máquina de status do pedido, em `lib/dominio/pedidos.ts` (F3).
 
 ## Funções públicas
@@ -198,7 +198,7 @@ no lugar de `quantidade` (gancho explicado no PR); erro volta para a tela de res
 - Intervalo `[entrada, saída)`: a noite da saída **não** é ocupada, então saída = entrada de outra reserva é permitido.
   Sobreposição: `existente.início < novo.fim E existente.fim > novo.início`.
 - **O que ocupa uma noite** (`ocupacoesNoPeriodo`, a leitura única): bloqueio manual; reserva de pedido `pago`; reserva
-  de pedido `aguardando_pagamento` com `expira_em` no futuro. Pedido `cancelado`/`expirado` (ou prazo vencido) libera
+  de pedido que ainda `aceitaPagamento` (predicado de `pedidos.ts`: aguardando e dentro do prazo, ou sem prazo). Pedido `cancelado`/`expirado` (ou prazo vencido) libera
   as datas pela própria leitura, sem apagar linha: não há data presa por um status que ninguém atualizou.
 - `validarPeriodo`: datas reais, mínimo 1 noite, máximo 30, entrada a partir de hoje (dia de Brasília), até 365 dias à frente.
 - `reservar(db, { anuncioId, inicio, fim, pedidoId })`: em `emTransacao` (`BEGIN IMMEDIATE`, ou savepoint dentro de
@@ -219,7 +219,7 @@ no lugar de `quantidade` (gancho explicado no PR); erro volta para a tela de res
   reserva ocupou as datas depois do prazo, o desfecho é `pedido_encerrado` (pagamento fica `aprovado` em `pagamentos`, para
   conciliação) e não nasce segunda reserva paga sobreposta.
 - `calcularSubtotal` (`pedidos.ts`) é a conta preço × quantidade, usada por `criarPedido` e pela tela de reserva.
-- `marcarPedidoPago` envia `reserva_confirmada` (com as datas) ao cliente de aluguel, no lugar de `pedido_confirmado`.
+- `marcarPedidoPago` envia `reserva_confirmada` (`dataInicio`, `dataFim`, `noites`, `tituloAnuncio`, `totalCentavos`) ao cliente de aluguel, no lugar de `pedido_confirmado`.
 
 ### Componente
 `components/CalendarioMensal.tsx` (servidor): tabela com cabeçalhos, cada dia com nome acessível ("5 de dezembro,
