@@ -6,6 +6,8 @@ export const NOME_COOKIE_SESSAO = 'sessao_demo';
 /** Validade da sessão: 7 dias. */
 export const DURACAO_SESSAO_S = 60 * 60 * 24 * 7;
 const TAMANHO_MINIMO_SEGREDO = 32;
+/** Valor de `SESSION_SECRET` do `.env.example`: público no repositório, nunca serve em produção. */
+export const SEGREDO_DE_EXEMPLO = 'troque-por-um-texto-aleatorio-longo';
 
 export type DadosSessao = {
   usuarioId: number;
@@ -76,6 +78,9 @@ export function obterSegredoSessao(): string {
   if (segredo) {
     if (segredo.length < TAMANHO_MINIMO_SEGREDO) {
       throw new Error(`SESSION_SECRET precisa de pelo menos ${TAMANHO_MINIMO_SEGREDO} caracteres.`);
+    }
+    if (process.env.NODE_ENV === 'production' && segredo === SEGREDO_DE_EXEMPLO) {
+      throw new Error('SESSION_SECRET está com o valor de exemplo do .env.example: gere um segredo próprio.');
     }
     return segredo;
   }
