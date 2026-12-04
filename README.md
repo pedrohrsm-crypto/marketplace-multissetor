@@ -8,7 +8,7 @@ checkout com pagamento simulado (ou sandbox), taxa da plataforma por setor, cale
 sem sobreposição, painel do anunciante e e-mails transacionais em caixa de saída de desenvolvimento.
 
 > Projeto de demonstração. Os perfis, anúncios e pagamentos são fictícios, nenhum e-mail real é
-> enviado e nenhuma marca real é usada. Não há demonstração pública online (veja
+> enviado e nenhuma marca real aparece nas telas. Não há demonstração pública online (veja
 > [Hospedagem](#hospedagem)).
 
 ![Jornada completa em cerca de 23 segundos: anunciante cria o anúncio, administrador aprova, cliente compra, serviço, reserva de aluguel e caixa de e-mails](docs/img/jornada.gif)
