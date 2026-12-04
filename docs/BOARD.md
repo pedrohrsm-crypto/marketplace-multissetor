@@ -9,8 +9,8 @@
 | F2 | catalogo-admin | #2 | F1 | padrão | Opus | Concluída (04-Dez) | arquivada | #13 |
 | F3 | checkout-pagamentos | #3 | F1 (usa `calcularTaxa` da F2) | padrão | Opus | Concluída (04-Dez) | arquivada | #14 |
 | F4 | calendario-aluguel | #4 | F1, F3 | padrão | Sonnet | Concluída (04-Dez) | arquivada | #17 |
-| F5 | painel-anunciante | #5 | F1, F2, F3 | padrão | Sonnet | Integração (PR #16 em revisão) | `session_016M95seyCALGCNBB69R93gY` | #16 |
-| F6 | readme-demo | #6 | F1–F5 | data-fixa | Sonnet | Pronta | — | — |
+| F5 | painel-anunciante | #5 | F1, F2, F3 | padrão | Sonnet | Integração — devolvido (regra do prazo, mescla com a F4, testes de escape) | `session_016M95seyCALGCNBB69R93gY` | #16 |
+| F6 | readme-demo | #6 (+ #12) | F1–F5 (começo antecipado) | data-fixa | Sonnet | Execução (04-Dez) | `session_016M95sb8cq2nEtrz8MkWxdm` | — |
 
 ## Riscos e decisões
 | ID | Issue | Exposição | Resposta |
