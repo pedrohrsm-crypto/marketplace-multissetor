@@ -5,7 +5,9 @@
 import Link from 'next/link';
 import {
   fimDoMes,
+  NOITES_MAXIMAS,
   noitesEntre,
+  periodoLivre,
   primeiroDiaDoMes,
   somarDias,
   somarMeses,
@@ -51,17 +53,15 @@ type Propriedades = {
   estados: ReadonlyMap<string, EstadoNoite>;
   /** Seleção atual; sem ela (calendário do anunciante) os dias não são links. */
   selecao?: { entrada: string | null; saida: string | null };
+  /** Último dia que pode ser escolhido como entrada (horizonte de reserva). */
+  ultimaEntrada?: string;
   /** Monta o endereço da página para um alvo (mês e seleção). */
   href?: (alvo: AlvoCalendario) => string;
 };
 
-/** Dia `data` pode ser a SAÍDA de quem entra em `entrada`? (todas as noites entre elas livres) */
+/** Dia `data` pode ser a SAÍDA de quem entra em `entrada`? (noites livres entre elas e no máximo 30) */
 function podeSerSaida(estados: ReadonlyMap<string, EstadoNoite>, entrada: string, data: string): boolean {
-  if (data <= entrada) return false;
-  for (let dia = entrada; dia < data; dia = somarDias(dia, 1)) {
-    if (estados.get(dia) !== 'livre') return false;
-  }
-  return true;
+  return data > entrada && noitesEntre(entrada, data) <= NOITES_MAXIMAS && periodoLivre(estados, entrada, data);
 }
 
 /** Próximo passo da seleção ao clicar em `data`. */
@@ -70,17 +70,20 @@ function alvoDoDia(
   mes: string,
   data: string,
   selecao: { entrada: string | null; saida: string | null },
+  ultimaEntrada: string | undefined,
 ): { alvo: AlvoCalendario; papel: 'entrada' | 'saida' } | null {
   const { entrada, saida } = selecao;
   const livre = estados.get(data) === 'livre';
   if (entrada && !saida && podeSerSaida(estados, entrada, data)) {
     return { alvo: { mes, entrada, saida: data }, papel: 'saida' };
   }
-  if (livre) return { alvo: { mes, entrada: data, saida: null }, papel: 'entrada' };
+  if (livre && (ultimaEntrada === undefined || data <= ultimaEntrada)) {
+    return { alvo: { mes, entrada: data, saida: null }, papel: 'entrada' };
+  }
   return null;
 }
 
-export function CalendarioMensal({ mes, mesMinimo, mesMaximo, estados, selecao, href }: Propriedades) {
+export function CalendarioMensal({ mes, mesMinimo, mesMaximo, estados, selecao, ultimaEntrada, href }: Propriedades) {
   const primeiro = primeiroDiaDoMes(mes);
   const fim = fimDoMes(mes);
   const deslocamento = new Date(`${primeiro}T00:00:00Z`).getUTCDay();
@@ -138,7 +141,7 @@ export function CalendarioMensal({ mes, mesMinimo, mesMaximo, estados, selecao, 
                 if (data === null) return <td key={coluna} className="calendario__vazio" />;
                 return (
                   <td key={data} className="calendario__celula">
-                    {renderizarDia({ data, mes, estados, selecao, href })}
+                    {renderizarDia({ data, mes, estados, selecao, ultimaEntrada, href })}
                   </td>
                 );
               })}
@@ -184,12 +187,14 @@ function renderizarDia({
   mes,
   estados,
   selecao,
+  ultimaEntrada,
   href,
 }: {
   data: string;
   mes: string;
   estados: ReadonlyMap<string, EstadoNoite>;
   selecao: Propriedades['selecao'];
+  ultimaEntrada: Propriedades['ultimaEntrada'];
   href: Propriedades['href'];
 }) {
   const estado = estados.get(data) ?? 'livre';
@@ -200,7 +205,7 @@ function renderizarDia({
   const ehEntrada = entrada === data;
   const ehSaida = saida === data;
 
-  const alvo = href && selecao ? alvoDoDia(estados, mes, data, selecao) : null;
+  const alvo = href && selecao ? alvoDoDia(estados, mes, data, selecao, ultimaEntrada) : null;
   const classes = [
     'calendario__dia',
     `calendario__dia--${estado}`,

@@ -16,7 +16,6 @@ import {
   somarMeses,
   type Ocupacao,
 } from '@/lib/dominio/calendario.ts';
-import { expirarAlugueisVencidos } from '@/lib/dominio/pedidos.ts';
 import { formatarDataIso } from '@/lib/formato.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
 
@@ -59,7 +58,6 @@ export default async function PaginaCalendarioAnunciante({ searchParams }: PageP
   const mesBruto = mesValido(mesPedido) ? mesPedido : mesMinimo;
   const mes = mesBruto < mesMinimo ? mesMinimo : mesBruto > mesMaximo ? mesMaximo : mesBruto;
 
-  expirarAlugueisVencidos(db, agora);
   const estados = new Map(
     estadoDasNoites(db, imovel.id, primeiroDiaDoMes(mes), fimDoMes(mes), agora).map((dia) => [dia.data, dia.estado]),
   );

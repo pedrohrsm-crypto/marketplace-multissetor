@@ -165,6 +165,15 @@ export type EntradaPedido = {
   dataFim?: string;
 };
 
+/** Subtotal = preço × quantidade (itens, horas ou noites), em centavos inteiros. A tela de reserva usa a mesma conta. */
+export function calcularSubtotal(precoCentavos: number, quantidade: number): number {
+  const subtotal = precoCentavos * quantidade;
+  if (!Number.isSafeInteger(subtotal)) {
+    throw new ErroPedido('quantidade_invalida', 'Valor do pedido fora do limite.');
+  }
+  return subtotal;
+}
+
 /**
  * Cria o pedido em `aguardando_pagamento`. Só anúncio aprovado; só perfil cliente.
  * Calcula subtotal, faz o snapshot de `taxa_bps` do setor e grava taxa e líquido.
@@ -214,10 +223,7 @@ export function criarPedido(db: Banco, entrada: EntradaPedido, agora: Date = new
       }
     }
 
-    const subtotalCentavos = inteiro(anuncio, 'preco_centavos') * quantidade;
-    if (!Number.isSafeInteger(subtotalCentavos)) {
-      throw new ErroPedido('quantidade_invalida', 'Valor do pedido fora do limite.');
-    }
+    const subtotalCentavos = calcularSubtotal(inteiro(anuncio, 'preco_centavos'), quantidade);
     const taxaBps = inteiro(anuncio, 'taxa_bps');
     const { taxaCentavos, liquidoCentavos } = calcularTaxa(subtotalCentavos, taxaBps);
     const agoraIso = agora.toISOString();
@@ -363,25 +369,6 @@ export function expirarPedidosVencidos(db: Banco, clienteId: number, agora: Date
       (pedido) => pedido.status === 'aguardando_pagamento' && !aceitaPagamento(pedido, agora),
     );
     for (const pedido of vencidos) transicionarPedido(db, pedido.id, 'expirado', agora);
-    return vencidos.length;
-  });
-}
-
-/**
- * Expira os pedidos de ALUGUEL (de qualquer cliente) cujo prazo passou. Faxina do estado: as datas
- * já estão livres pela regra de leitura do calendário (`ocupacoesNoPeriodo` olha `expira_em`);
- * o calendário chama isto ao consultar a disponibilidade para o status do pedido acompanhar.
- */
-export function expirarAlugueisVencidos(db: Banco, agora: Date = new Date()): number {
-  return emTransacao(db, () => {
-    const vencidos = db
-      .prepare(
-        `SELECT p.id FROM pedidos p JOIN anuncios a ON a.id = p.anuncio_id
-         WHERE a.setor = 'aluguel' AND p.status = 'aguardando_pagamento'
-           AND p.expira_em IS NOT NULL AND p.expira_em <= ?`,
-      )
-      .all(agora.toISOString());
-    for (const linha of vencidos) transicionarPedido(db, inteiro(linha, 'id'), 'expirado', agora);
     return vencidos.length;
   });
 }

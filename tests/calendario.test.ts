@@ -14,6 +14,7 @@ import {
   fimDoMes,
   hojeEmBrasilia,
   noitesEntre,
+  periodoLivre,
   reservar,
   somarDias,
   somarMeses,
@@ -24,11 +25,13 @@ import {
   cancelarPedido,
   criarPedido,
   ErroPedido,
-  expirarAlugueisVencidos,
   marcarPedidoPago,
   obterPedido,
   PRAZO_PAGAMENTO_MS,
 } from '../lib/dominio/pedidos.ts';
+import { assinarWebhook } from '../lib/pagamentos/assinatura.ts';
+import { criarProvedorSimulado, decidirCobrancaSimulada } from '../lib/pagamentos/simulado.ts';
+import { montarAvisoSimulado, tratarWebhook } from '../lib/pagamentos/webhook.ts';
 import { bancoSemeado } from './ajuda-pedidos.ts';
 import { contar } from './ajuda.ts';
 
@@ -292,27 +295,6 @@ describe('expiração e cancelamento liberam as datas; pagamento mantém', () =>
     expect(codigoDoErro(() => pedirAluguel(ctx, '2027-01-11', '2027-01-12', MAIS_DE_UMA_HORA, ctx.fabio))).toBe('sem erro');
   });
 
-  it('expirarAlugueisVencidos muda o status do pedido vencido e deixa o vigente', () => {
-    const ctx = bancoSemeado();
-    const vencido = pedirAluguel(ctx, '2027-01-10', '2027-01-13');
-    const vigente = pedirAluguel(ctx, '2027-02-10', '2027-02-13', MAIS_DE_UMA_HORA, ctx.fabio);
-    expect(expirarAlugueisVencidos(ctx.db, MAIS_DE_UMA_HORA)).toBe(1);
-    expect(obterPedido(ctx.db, vencido.id)?.status).toBe('expirado');
-    expect(obterPedido(ctx.db, vigente.id)?.status).toBe('aguardando_pagamento');
-    expect(expirarAlugueisVencidos(ctx.db, MAIS_DE_UMA_HORA)).toBe(0);
-    expect(estadoDasNoites(ctx.db, ctx.chale, '2027-01-10', '2027-01-13', MAIS_DE_UMA_HORA).every((d) => d.estado === 'livre')).toBe(true);
-  });
-
-  it('não expira pedido de outro setor nem pedido já pago', () => {
-    const ctx = bancoSemeado();
-    const comida = criarPedido(ctx.db, { anuncioId: ctx.marmita, clienteId: ctx.elisa, metodo: 'pix' }, AGORA);
-    const paga = pedirAluguel(ctx, '2027-01-10', '2027-01-13');
-    marcarPedidoPago(ctx.db, paga.id, AGORA);
-    expect(expirarAlugueisVencidos(ctx.db, MAIS_DE_UMA_HORA)).toBe(0);
-    expect(obterPedido(ctx.db, comida.id)?.status).toBe('aguardando_pagamento');
-    expect(obterPedido(ctx.db, paga.id)?.status).toBe('pago');
-  });
-
   it('cancelar libera as datas na hora', () => {
     const ctx = bancoSemeado();
     const pedido = pedirAluguel(ctx, '2027-01-10', '2027-01-13');
@@ -405,5 +387,71 @@ describe('reserva concorrente (duas conexões, duas transações)', () => {
     reservar(a, { anuncioId: anuncio, inicio: '2027-01-10', fim: '2027-01-13', pedidoId: pedidoA }, AGORA);
     reservar(b, { anuncioId: anuncio, inicio: '2027-01-13', fim: '2027-01-15', pedidoId: pedidoB }, AGORA);
     expect(contar(a, "SELECT count(*) AS n FROM bloqueios_calendario WHERE motivo = 'reserva'")).toBe(2);
+  });
+});
+
+describe('limites do bloqueio manual e leitura da tela', () => {
+  it('o anunciante bloqueia uma temporada de 45 noites; mais de um ano é recusado com código próprio', () => {
+    const ctx = bancoSemeado();
+    const dono = diego(ctx.db);
+    const bloquear = (inicio: string, fim: string) =>
+      codigoDoErro(() => bloquearPeriodo(ctx.db, { anuncioId: ctx.chale, anuncianteId: dono, inicio, fim }, AGORA));
+    expect(bloquear('2027-02-01', '2027-03-18')).toBe('sem erro'); // 45 noites
+    expect(bloquear('2027-04-01', '2028-05-01')).toBe('periodo_muito_longo');
+    expect(
+      codigoDoErro(() =>
+        desbloquearPeriodo(ctx.db, { anuncioId: ctx.chale, anuncianteId: dono, inicio: '2027-02-01', fim: '2028-03-01' }, AGORA),
+      ),
+    ).toBe('periodo_muito_longo');
+  });
+
+  it('periodoLivre: só passa se toda noite do período estiver livre', () => {
+    const estados = new Map([
+      ['2027-01-10', 'livre'],
+      ['2027-01-11', 'reservado'],
+    ] as const);
+    expect(periodoLivre(estados, '2027-01-10', '2027-01-11')).toBe(true);
+    expect(periodoLivre(estados, '2027-01-10', '2027-01-12')).toBe(false);
+    expect(periodoLivre(estados, '2027-01-09', '2027-01-10')).toBe(false); // noite desconhecida não é livre
+  });
+});
+
+describe('webhook com aviso de pagamento tardio (aluguel)', () => {
+  const SEGREDO = 'segredo-de-teste-do-webhook-0123456789';
+
+  async function avisoAprovado(ctx: ReturnType<typeof bancoSemeado>, pedidoId: number, valor: number, quando: Date) {
+    const provedor = criarProvedorSimulado(ctx.db);
+    const cobranca = await provedor.criarCobranca(
+      { id: pedidoId, titulo: 'Chalé', valorCentavos: valor, emailCliente: 'elisa@exemplo.test', expiraEm: null, chaveIdempotencia: `k${pedidoId}` },
+      'pix',
+    );
+    decidirCobrancaSimulada(ctx.db, cobranca.id, 'aprovado', quando);
+    const requisicao = montarAvisoSimulado({
+      pagamentoId: cobranca.id,
+      appUrl: 'http://localhost:3000',
+      agora: quando,
+      assinar: (dataId, requestId, ts) => assinarWebhook({ dataId, requestId, ts, segredo: SEGREDO }),
+    });
+    const resposta = await tratarWebhook(requisicao, { db: ctx.db, provedor, segredo: SEGREDO, agora: () => quando });
+    return (await resposta.json()) as { desfecho: string };
+  }
+
+  it('se outra pessoa já reservou as datas liberadas pelo prazo, o aviso tardio NÃO paga (conciliação)', async () => {
+    const ctx = bancoSemeado();
+    const a = pedirAluguel(ctx, '2027-01-10', '2027-01-13');
+    const b = pedirAluguel(ctx, '2027-01-10', '2027-01-13', MAIS_DE_UMA_HORA, ctx.fabio);
+
+    expect(await avisoAprovado(ctx, a.id, a.subtotalCentavos, MAIS_DE_UMA_HORA)).toEqual({ desfecho: 'pedido_encerrado' });
+    expect(obterPedido(ctx.db, a.id)?.status).toBe('aguardando_pagamento');
+    expect(obterPedido(ctx.db, b.id)?.status).toBe('aguardando_pagamento');
+    expect(contar(ctx.db, "SELECT count(*) AS n FROM pedidos WHERE status = 'pago'")).toBe(0);
+  });
+
+  it('sem concorrente, o aviso tardio ainda paga (regra da F3) e as datas ficam do pedido', async () => {
+    const ctx = bancoSemeado();
+    const a = pedirAluguel(ctx, '2027-01-10', '2027-01-13');
+    expect(await avisoAprovado(ctx, a.id, a.subtotalCentavos, MAIS_DE_UMA_HORA)).toEqual({ desfecho: 'processado' });
+    expect(obterPedido(ctx.db, a.id)?.status).toBe('pago');
+    expect(codigoDoErro(() => pedirAluguel(ctx, '2027-01-11', '2027-01-12', MAIS_DE_UMA_HORA, ctx.fabio))).toBe('indisponivel');
   });
 });

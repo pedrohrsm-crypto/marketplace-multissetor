@@ -16,10 +16,11 @@ import {
   NOITES_MAXIMAS,
   noitesEntre,
   primeiroDiaDoMes,
-  somarDias,
+  periodoLivre,
   somarMeses,
+  ultimaEntradaPermitida,
 } from '@/lib/dominio/calendario.ts';
-import { expirarAlugueisVencidos } from '@/lib/dominio/pedidos.ts';
+import { calcularSubtotal } from '@/lib/dominio/pedidos.ts';
 import { calcularTaxa } from '@/lib/dominio/taxa.ts';
 import { formatarBps, formatarCentavos, formatarDataIso, rotuloUnidade } from '@/lib/formato.ts';
 import { modoPagamentos } from '@/lib/pagamentos/index.ts';
@@ -56,7 +57,7 @@ export default async function PaginaReservar({ params, searchParams }: PageProps
   // Seleção que veio na URL: o que não fizer sentido é descartado em silêncio (o servidor revalida na reserva).
   const entradaBruta = texto(consulta.entrada);
   const saidaBruta = texto(consulta.saida);
-  const entrada = dataValida(entradaBruta) && entradaBruta >= hoje && noitesEntre(hoje, entradaBruta) <= 365 ? entradaBruta : null;
+  const entrada = dataValida(entradaBruta) && entradaBruta >= hoje && entradaBruta <= ultimaEntradaPermitida(hoje) ? entradaBruta : null;
   const saida =
     entrada && dataValida(saidaBruta) && saidaBruta > entrada && noitesEntre(entrada, saidaBruta) <= NOITES_MAXIMAS
       ? saidaBruta
@@ -67,7 +68,6 @@ export default async function PaginaReservar({ params, searchParams }: PageProps
   const mesBruto = mesValido(mesPedido) ? mesPedido : mesPadrao;
   const mes = mesBruto < mesMinimo ? mesMinimo : mesBruto > mesMaximo ? mesMaximo : mesBruto;
 
-  expirarAlugueisVencidos(db, agora);
   const de = entrada && entrada < primeiroDiaDoMes(mes) ? entrada : primeiroDiaDoMes(mes);
   const ate = [fimDoMes(mes), saida ?? '', entrada ?? ''].reduce((maior, data) => (data > maior ? data : maior));
   const estados = new Map(estadoDasNoites(db, id, de, ate, agora).map((dia) => [dia.data, dia.estado]));
@@ -85,14 +85,8 @@ export default async function PaginaReservar({ params, searchParams }: PageProps
     : null;
 
   const noites = entrada && saida ? noitesEntre(entrada, saida) : 0;
-  let periodoLivre = false;
-  if (entrada && saida) {
-    periodoLivre = true;
-    for (let dia = entrada; dia < saida; dia = somarDias(dia, 1)) {
-      if (estados.get(dia) !== 'livre') periodoLivre = false;
-    }
-  }
-  const subtotal = anuncio.precoCentavos * noites;
+  const livre = entrada !== null && saida !== null && periodoLivre(estados, entrada, saida);
+  const subtotal = calcularSubtotal(anuncio.precoCentavos, noites);
   const taxaBps = listarSetores(db).find((setor) => setor.slug === 'aluguel')?.taxaBps ?? 0;
   const taxa = noites > 0 ? calcularTaxa(subtotal, taxaBps) : null;
 
@@ -124,6 +118,7 @@ export default async function PaginaReservar({ params, searchParams }: PageProps
         mesMaximo={mesMaximo}
         estados={estados}
         selecao={{ entrada, saida }}
+        ultimaEntrada={ultimaEntradaPermitida(hoje)}
         href={href}
       />
 
@@ -135,12 +130,12 @@ export default async function PaginaReservar({ params, searchParams }: PageProps
             Entrada em <strong>{formatarDataIso(entrada)}</strong>. Agora escolha o dia de saída (no mínimo 1 noite, no máximo {NOITES_MAXIMAS}).
           </p>
         ) : null}
-        {entrada && saida && !periodoLivre ? (
+        {entrada && saida && !livre ? (
           <p role="alert" className="alerta">
             {MENSAGENS_CALENDARIO.indisponivel}
           </p>
         ) : null}
-        {entrada && saida && periodoLivre && taxa ? (
+        {entrada && saida && livre && taxa ? (
           <>
             <dl className="dados">
               <dt>Entrada</dt>

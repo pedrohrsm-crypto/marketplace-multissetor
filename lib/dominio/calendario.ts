@@ -11,6 +11,8 @@ import { inteiro, texto, type Linha } from '../db/consultas.ts';
 
 export const NOITES_MINIMAS = 1;
 export const NOITES_MAXIMAS = 30;
+/** Bloqueio manual do anunciante pode cobrir uma temporada inteira (até um ano). */
+export const NOITES_MAXIMAS_BLOQUEIO = 366;
 /** Horizonte de reserva: a entrada pode ser até este número de dias depois de hoje. */
 export const DIAS_DE_ANTECEDENCIA_MAXIMOS = 365;
 
@@ -22,6 +24,7 @@ export type CodigoErroCalendario =
   | 'datas_invalidas'
   | 'minimo_uma_noite'
   | 'maximo_de_noites'
+  | 'periodo_muito_longo'
   | 'no_passado'
   | 'muito_distante'
   | 'anuncio_invalido'
@@ -92,11 +95,21 @@ export function somarMeses(mes: string, delta: number): string {
   return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
 }
 
+/** Último dia em que uma estadia pode começar (horizonte de reserva). */
+export function ultimaEntradaPermitida(hoje: string): string {
+  return somarDias(hoje, DIAS_DE_ANTECEDENCIA_MAXIMOS);
+}
+
 /**
- * Período de estadia: datas reais, mínimo 1 noite, no máximo 30, sem passado (entrada a partir de
- * hoje) e dentro do horizonte. Lança `ErroCalendario`.
+ * Período de estadia: datas reais, mínimo 1 noite, no máximo 30 (366 no bloqueio manual do
+ * anunciante), sem passado (entrada a partir de hoje) e dentro do horizonte. Lança `ErroCalendario`.
  */
-export function validarPeriodo(inicio: string, fim: string, agora: Date = new Date()): number {
+export function validarPeriodo(
+  inicio: string,
+  fim: string,
+  agora: Date = new Date(),
+  para: 'reserva' | 'bloqueio' = 'reserva',
+): number {
   if (!dataValida(inicio) || !dataValida(fim)) {
     throw new ErroCalendario('datas_invalidas', 'Informe datas de entrada e de saída válidas.');
   }
@@ -107,12 +120,15 @@ export function validarPeriodo(inicio: string, fim: string, agora: Date = new Da
   if (inicio < hoje) {
     throw new ErroCalendario('no_passado', 'A entrada não pode ser em uma data que já passou.');
   }
-  if (noitesEntre(hoje, inicio) > DIAS_DE_ANTECEDENCIA_MAXIMOS) {
+  if (inicio > ultimaEntradaPermitida(hoje)) {
     throw new ErroCalendario('muito_distante', 'Só é possível reservar com até 1 ano de antecedência.');
   }
   const noites = noitesEntre(inicio, fim);
-  if (noites > NOITES_MAXIMAS) {
+  if (para === 'reserva' && noites > NOITES_MAXIMAS) {
     throw new ErroCalendario('maximo_de_noites', `Cada reserva tem no máximo ${NOITES_MAXIMAS} noites.`);
+  }
+  if (para === 'bloqueio' && noites > NOITES_MAXIMAS_BLOQUEIO) {
+    throw new ErroCalendario('periodo_muito_longo', 'Escolha um período de até 1 ano.');
   }
   return noites;
 }
@@ -194,6 +210,29 @@ export function disponibilidade(db: Banco, anuncioId: number, mes: string, agora
   return estadoDasNoites(db, anuncioId, primeiroDiaDoMes(mes), fimDoMes(mes), agora);
 }
 
+/** Toda noite de [inicio, fim) está `livre` neste mapa de estados? (a tela usa; a escrita revalida no banco) */
+export function periodoLivre(estados: ReadonlyMap<string, EstadoNoite>, inicio: string, fim: string): boolean {
+  for (let data = inicio; data < fim; data = somarDias(data, 1)) {
+    if (estados.get(data) !== 'livre') return false;
+  }
+  return true;
+}
+
+/**
+ * O pedido ainda tem as datas só para si? Falso se OUTRA reserva paga/no prazo ou um bloqueio manual
+ * ocupa alguma noite. O webhook usa antes de pagar um aluguel: aviso de pagamento tardio, depois que
+ * o prazo liberou as datas e outra pessoa as reservou, não pode gerar duas reservas pagas.
+ */
+export function datasSoDoPedido(
+  db: Banco,
+  pedido: { id: number; anuncioId: number; dataInicio: string; dataFim: string },
+  agora: Date = new Date(),
+): boolean {
+  return ocupacoesNoPeriodo(db, pedido.anuncioId, pedido.dataInicio, pedido.dataFim, agora).every(
+    (ocupacao) => ocupacao.pedidoId === pedido.id,
+  );
+}
+
 // ---------------------------------------------------------------------------------------------
 // Escrita
 
@@ -248,7 +287,7 @@ function exigirDono(db: Banco, entrada: EntradaBloqueio): void {
 export function bloquearPeriodo(db: Banco, entrada: EntradaBloqueio, agora: Date = new Date()): number {
   return emTransacao(db, () => {
     exigirDono(db, entrada);
-    validarPeriodo(entrada.inicio, entrada.fim, agora);
+    validarPeriodo(entrada.inicio, entrada.fim, agora, 'bloqueio');
     if (ocupacoesNoPeriodo(db, entrada.anuncioId, entrada.inicio, entrada.fim, agora).length > 0) {
       throw new ErroCalendario('indisponivel', 'Alguma das datas já está reservada ou bloqueada.');
     }
@@ -273,8 +312,8 @@ export function desbloquearPeriodo(db: Banco, entrada: EntradaBloqueio, agora: D
     if (!dataValida(entrada.inicio) || !dataValida(entrada.fim) || entrada.fim <= entrada.inicio) {
       throw new ErroCalendario('datas_invalidas', 'Informe datas de início e de fim válidas (mínimo de 1 noite).');
     }
-    if (noitesEntre(entrada.inicio, entrada.fim) > 366) {
-      throw new ErroCalendario('maximo_de_noites', 'Período grande demais.');
+    if (noitesEntre(entrada.inicio, entrada.fim) > NOITES_MAXIMAS_BLOQUEIO) {
+      throw new ErroCalendario('periodo_muito_longo', 'Escolha um período de até 1 ano.');
     }
     const ocupacoes = ocupacoesNoPeriodo(db, entrada.anuncioId, entrada.inicio, entrada.fim, agora);
     const reservada = ocupacoes.find((o) => o.estado === 'reservado');
@@ -317,6 +356,7 @@ export const MENSAGENS_CALENDARIO: Record<CodigoErroCalendario, string> = {
   datas_invalidas: 'Informe datas válidas.',
   minimo_uma_noite: 'A saída precisa ser depois da entrada (mínimo de 1 noite).',
   maximo_de_noites: `Cada reserva tem no máximo ${NOITES_MAXIMAS} noites.`,
+  periodo_muito_longo: 'Escolha um período de até 1 ano.',
   no_passado: 'A entrada não pode ser em uma data que já passou.',
   muito_distante: 'Só é possível reservar com até 1 ano de antecedência.',
   anuncio_invalido: 'Este anúncio não aceita reservas.',

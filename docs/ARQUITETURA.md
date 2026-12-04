@@ -212,9 +212,13 @@ no lugar de `quantidade` (gancho explicado no PR); erro volta para a tela de res
 
 ### Costuras com a F3
 - `criarPedido` (aluguel) chama `reservar` na mesma transação; `ErroCalendario` propaga ao chamador.
-- `expirarAlugueisVencidos(db)` em `pedidos.ts`: expira (pela `transicionarPedido`) os pedidos de aluguel vencidos; as telas de
-  calendário a chamam ao consultar. O prazo é o do próprio pedido (`PRAZO_PAGAMENTO_MS`, 60 min): um prazo menor (30 min)
-  contradiria o Pix do sandbox, que exige 30 min de vencimento, e abriria as datas enquanto a cobrança ainda vale.
+- **Expiração:** não há faxina em rota de leitura. As datas voltam a ficar livres porque a leitura do calendário olha o
+  `expira_em` do pedido (`PRAZO_PAGAMENTO_MS`, 60 min); o status `expirado` segue o caminho da F3 (`/pedidos`).
+  Um prazo menor (30 min) contradiria o Pix do sandbox, que exige 30 min de vencimento.
+- **Aviso de pagamento tardio:** `aplicarPagamento` (webhook) consulta `datasSoDoPedido` antes de pagar um aluguel; se outra
+  reserva ocupou as datas depois do prazo, o desfecho é `pedido_encerrado` (pagamento fica `aprovado` em `pagamentos`, para
+  conciliação) e não nasce segunda reserva paga sobreposta.
+- `calcularSubtotal` (`pedidos.ts`) é a conta preço × quantidade, usada por `criarPedido` e pela tela de reserva.
 - `marcarPedidoPago` envia `reserva_confirmada` (com as datas) ao cliente de aluguel, no lugar de `pedido_confirmado`.
 
 ### Componente
