@@ -8,8 +8,8 @@ checkout com pagamento simulado (ou sandbox), taxa da plataforma por setor, cale
 sem sobreposição, painel do anunciante e e-mails transacionais em caixa de saída de desenvolvimento.
 
 > Projeto de demonstração. Os perfis, anúncios e pagamentos são fictícios, nenhum e-mail real é
-> enviado e nenhuma marca real aparece nas telas. Não há demonstração pública online (veja
-> [Hospedagem](#hospedagem)).
+> enviado e nenhuma marca real aparece nas telas. Há uma [demonstração online](#demonstração-online)
+> somente leitura; o fluxo completo roda localmente em um minuto.
 
 ![Jornada completa em cerca de 23 segundos: anunciante cria o anúncio, administrador aprova, cliente compra, serviço, reserva de aluguel e caixa de e-mails](docs/img/jornada.gif)
 
@@ -186,14 +186,42 @@ HMAC-SHA256), sem senha e sem dado pessoal. Em produção o `SESSION_SECRET` é 
 exemplo do `.env.example` é recusado.
 
 **Sem banco online.** Decisão deliberada para um projeto de portfólio: nada a configurar, nada a
-pagar, nenhum dado de terceiros em risco. O custo é que não há demonstração pública persistente.
+pagar, nenhum dado de terceiros em risco. O custo é que a demonstração pública é somente leitura e
+recomeça do seed a cada instância.
+
+## Demonstração online
+
+**https://marketplace-multissetor.vercel.app** — modo **somente leitura** (`DEMO_SOMENTE_LEITURA=1`),
+com uma faixa "Demonstração somente leitura · dados fictícios" em todas as páginas.
+
+| Dá para fazer | Fica para a versão local |
+|---|---|
+| Navegar pelos três setores, buscar e abrir anúncios | Criar anúncio, aprovar ou rejeitar |
+| Entrar com qualquer perfil de demonstração (cliente, anunciante, administrador) | Mudar a taxa de um setor |
+| Ver o painel do anunciante, a fila de aprovação, as taxas e o calendário | Comprar, contratar, pagar e reservar |
+| Ver a caixa de saída do seed em `/dev/emails` | Bloquear e desbloquear datas; receber o webhook (responde 403) |
+
+Toda ação que gravaria leva a uma página que explica a recusa e aponta para [Como rodar](#como-rodar).
 
 ## Hospedagem
 
-Não há demonstração pública. SQLite em função serverless da Vercel só tem disco de leitura, o que
-exigiria um modo próprio para a demo (copiar o seed para `/tmp` a cada instância, sem persistência);
-isso ficou fora do escopo deste MVP. Por isso o repositório traz os prints e o GIF acima, e rodar
-localmente leva um minuto.
+A demonstração online roda na Vercel (plano gratuito), onde o disco da função é só leitura. No modo
+`DEMO_SOMENTE_LEITURA=1`:
+
+- **Banco em memória por instância:** na primeira requisição, o app aplica as migrations de
+  `db/migrations/` e o seed num SQLite `:memory:` e liga `PRAGMA query_only` (segunda barreira).
+  `DATABASE_PATH` é ignorado e nada é gravado em `./data`; cada instância nova recomeça do seed.
+- **Escrita recusada num lugar só:** `lib/demo.ts` decide o modo; `recusarEscritaNaDemo()` abre toda Server
+  Function que grava e o webhook responde 403. Um teste varre `app/`, `components/` e `lib/` e falha se uma
+  Server Function nova (exportada ou inline) não começar pela guarda.
+- **Pagamento só simulado:** `PAGAMENTOS_MODO` e `MP_ACCESS_TOKEN` são ignorados.
+- **Sessão:** o login de demonstração continua (só troca o cookie). `SESSION_SECRET` próprio é
+  obrigatório; o valor de exemplo do `.env.example` é recusado.
+
+Variáveis no projeto da Vercel: `DEMO_SOMENTE_LEITURA=1` e um `SESSION_SECRET` aleatório
+(≥ 32 caracteres). O Node é o 24 (`engines` do `package.json`, o mesmo do `.nvmrc` e do CI).
+
+Para conferir localmente: `npm run build && DEMO_SOMENTE_LEITURA=1 SESSION_SECRET=<32+ caracteres> npm start`.
 
 ## O que ficaria para a versão completa
 

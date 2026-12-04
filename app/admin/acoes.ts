@@ -6,6 +6,7 @@ import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
 import { moderarAnuncio, validarMotivo, type DecisaoModeracao } from '@/lib/dominio/anuncios.ts';
 import { atualizarTaxaSetor, ehSlugSetor, validarTaxaBps } from '@/lib/dominio/taxa.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
+import { recusarEscritaNaDemo } from '@/lib/demo-guarda.ts';
 
 function lerId(valor: FormDataEntryValue | null): number | null {
   const id = Number(valor);
@@ -31,10 +32,12 @@ async function moderar(formulario: FormData, decisao: DecisaoModeracao): Promise
 }
 
 export async function aprovarAnuncioAcao(formulario: FormData): Promise<void> {
+  recusarEscritaNaDemo();
   await moderar(formulario, { decisao: 'aprovar' });
 }
 
 export async function rejeitarAnuncioAcao(formulario: FormData): Promise<void> {
+  recusarEscritaNaDemo();
   await exigirPapel('admin');
   const anuncioId = lerId(formulario.get('anuncio_id'));
   const motivo = validarMotivo(formulario.get('motivo'));
@@ -45,6 +48,7 @@ export async function rejeitarAnuncioAcao(formulario: FormData): Promise<void> {
 }
 
 export async function salvarTaxaAcao(formulario: FormData): Promise<void> {
+  recusarEscritaNaDemo();
   const { usuario } = await exigirPapel('admin');
   const setor = formulario.get('setor');
   if (!ehSlugSetor(setor)) redirect('/admin/taxas?resultado=erro');

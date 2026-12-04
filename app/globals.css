@@ -1040,3 +1040,25 @@ a.calendario__dia:hover {
 .previa-email {
   min-height: 36rem;
 }
+
+/* F8 demo-somente-leitura: faixa do modo DEMO_SOMENTE_LEITURA=1 e página da recusa. Só tokens com par claro/escuro. */
+.faixa-demo {
+  margin: 0;
+  background: var(--cor-aviso-fundo);
+  color: var(--cor-aviso-texto);
+  border-bottom: 0.125rem solid var(--cor-aviso-texto);
+  padding: var(--espaco-2) var(--espaco-4);
+  font-size: var(--texto-pequeno);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.faixa-demo a {
+  color: inherit;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+.demo-recusa {
+  max-width: 40rem;
+}

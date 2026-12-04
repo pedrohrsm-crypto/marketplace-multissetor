@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Cabecalho } from '@/components/Cabecalho';
+import { modoDemo, URL_README_COMO_RODAR } from '@/lib/demo.ts';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -16,9 +17,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR">
       <body>
-        <p className="aviso">
-          Ambiente de demonstração: perfis fictícios, pagamentos simulados e nenhum e-mail real.
-        </p>
+        {modoDemo() ? (
+          <p className="faixa-demo" data-testid="faixa-demo">
+            <strong>Demonstração somente leitura · dados fictícios</strong>{' '}
+            <a href={URL_README_COMO_RODAR}>Rodar localmente</a>
+          </p>
+        ) : (
+          <p className="aviso">
+            Ambiente de demonstração: perfis fictícios, pagamentos simulados e nenhum e-mail real.
+          </p>
+        )}
         <Cabecalho />
         <main className="conteudo">{children}</main>
       </body>

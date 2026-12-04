@@ -5,6 +5,7 @@ import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
 import { expirarPedidosVencidos, listarPedidosDoCliente, type StatusPedido } from '@/lib/dominio/pedidos.ts';
 import { formatarCentavos, formatarDataHora, formatarDataIso } from '@/lib/formato.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
+import { modoDemo } from '@/lib/demo.ts';
 
 export const metadata: Metadata = { title: 'Meus pedidos' };
 
@@ -29,7 +30,8 @@ export default async function PaginaPedidos({ searchParams }: PageProps<'/pedido
   const { pedido: destacado, erro } = await searchParams;
   const sessao = await exigirPapel('cliente');
   const db = await bancoDaRequisicao();
-  expirarPedidosVencidos(db, sessao.usuario.id);
+  // F8: no modo demo o banco é só leitura (e o seed não tem pedidos a expirar).
+  if (!modoDemo()) expirarPedidosVencidos(db, sessao.usuario.id);
   const pedidos = listarPedidosDoCliente(db, sessao.usuario.id);
   const idDestacado = typeof destacado === 'string' ? Number(destacado) : null;
   const mensagem = typeof erro === 'string' ? mensagensErro[erro] ?? 'Algo deu errado.' : null;

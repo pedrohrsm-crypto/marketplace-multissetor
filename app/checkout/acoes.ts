@@ -21,6 +21,7 @@ import { montarAvisoSimulado, tratarWebhook } from '@/lib/pagamentos/webhook.ts'
 import { obterPedido, type Pedido } from '@/lib/dominio/pedidos.ts';
 import type { ProvedorPagamento } from '@/lib/pagamentos/tipos.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
+import { recusarEscritaNaDemo } from '@/lib/demo-guarda.ts';
 
 /**
  * Cria a cobrança no provedor. Se o provedor falhar, o pedido continua em /pedidos (pagar de novo
@@ -47,6 +48,7 @@ function idPositivo(valor: unknown): number | null {
  * datas são reservadas dentro do `criarPedido` e um erro volta para a tela de reserva.
  */
 export async function finalizarCompra(anuncioId: number, formulario: FormData): Promise<void> {
+  recusarEscritaNaDemo();
   const sessao = await exigirPapel('cliente');
   const db = await bancoDaRequisicao();
   const metodo = String(formulario.get('metodo') ?? '');
@@ -77,6 +79,7 @@ export async function finalizarCompra(anuncioId: number, formulario: FormData): 
 
 /** Nova cobrança para um pedido que ainda aguarda pagamento (ex.: depois de uma recusa). */
 export async function pagarPedido(pedidoId: number): Promise<void> {
+  recusarEscritaNaDemo();
   const sessao = await exigirPapel('cliente');
   const db = await bancoDaRequisicao();
   let destino: string;
@@ -91,6 +94,7 @@ export async function pagarPedido(pedidoId: number): Promise<void> {
 }
 
 export async function cancelarMeuPedido(pedidoId: number): Promise<void> {
+  recusarEscritaNaDemo();
   const sessao = await exigirPapel('cliente');
   const db = await bancoDaRequisicao();
   try {
@@ -107,6 +111,7 @@ export async function cancelarMeuPedido(pedidoId: number): Promise<void> {
  * dispara o MESMO webhook, assinado no mesmo formato, pelo mesmo código da rota.
  */
 export async function decidirPagamentoSimulado(cobrancaId: string, decisao: 'aprovado' | 'recusado'): Promise<void> {
+  recusarEscritaNaDemo();
   const sessao = await exigirPapel('cliente');
   if (decisao !== 'aprovado' && decisao !== 'recusado') redirect('/pedidos');
   const db = await bancoDaRequisicao();

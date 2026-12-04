@@ -9,6 +9,7 @@ import {
   type ErrosAnuncio,
 } from '@/lib/dominio/anuncios.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
+import { recusarEscritaNaDemo } from '@/lib/demo-guarda.ts';
 
 export type EstadoFormularioAnuncio = {
   /** Sobe a cada envio devolvido: a tela remonta o formulário com os valores (o <select> não reaplica defaultValue). */
@@ -26,6 +27,7 @@ export async function criarAnuncioAcao(
   estado: EstadoFormularioAnuncio,
   formulario: FormData,
 ): Promise<EstadoFormularioAnuncio> {
+  recusarEscritaNaDemo();
   const { usuario } = await exigirPapel('anunciante');
   const db = await bancoDaRequisicao();
   const valores = {
