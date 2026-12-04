@@ -3,7 +3,8 @@
 import { emTransacao, exigirMudancas, inserir, type Banco } from '../db/index.ts';
 import { SETORES, type SlugSetor, type Unidade } from '../db/consultas.ts';
 import { enviarEmail } from '../email/index.ts';
-import { formatarCentavos } from '../formato.ts';
+import { formatarCentavos, formatarDataIso } from '../formato.ts';
+import { dataValida, noitesEntre, reservar } from './calendario.ts';
 import { calcularTaxa } from './taxa.ts';
 
 export const STATUS_PEDIDO = ['aguardando_pagamento', 'pago', 'cancelado', 'expirado'] as const;
@@ -159,26 +160,15 @@ export type EntradaPedido = {
   metodo: MetodoPagamento;
   /** Itens (comida) ou horas (serviços). Em aluguel é calculada pelas datas. */
   quantidade?: number;
-  /** Só aluguel: `AAAA-MM-DD`, fim exclusivo. A disponibilidade é da F4 (calendário). */
+  /** Só aluguel: `AAAA-MM-DD`, fim exclusivo. A disponibilidade é de `calendario.ts` (F4). */
   dataInicio?: string;
   dataFim?: string;
 };
 
-const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
-
-function dataValida(valor: string): boolean {
-  if (!DATA_ISO.test(valor)) return false;
-  const data = new Date(`${valor}T00:00:00Z`);
-  return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === valor;
-}
-
-function noitesEntre(inicio: string, fim: string): number {
-  return Math.round((Date.parse(`${fim}T00:00:00Z`) - Date.parse(`${inicio}T00:00:00Z`)) / 86_400_000);
-}
-
 /**
  * Cria o pedido em `aguardando_pagamento`. Só anúncio aprovado; só perfil cliente.
  * Calcula subtotal, faz o snapshot de `taxa_bps` do setor e grava taxa e líquido.
+ * Aluguel também reserva as datas (`ErroCalendario` se indisponíveis; nada é gravado).
  */
 export function criarPedido(db: Banco, entrada: EntradaPedido, agora: Date = new Date()): Pedido {
   if (!(METODOS_PAGAMENTO as readonly string[]).includes(entrada.metodo)) {
@@ -256,6 +246,11 @@ export function criarPedido(db: Banco, entrada: EntradaPedido, agora: Date = new
       },
       'criar pedido',
     );
+    // Aluguel: a disponibilidade e a gravação da reserva são do calendário (F4), na MESMA transação:
+    // se as datas estiverem ocupadas, `reservar` lança `ErroCalendario` e o pedido não existe.
+    if (dataInicio !== null && dataFim !== null) {
+      reservar(db, { anuncioId: entrada.anuncioId, inicio: dataInicio, fim: dataFim, pedidoId: id }, agora);
+    }
     const pedido = obterPedido(db, id);
     if (!pedido) throw new Error(`Pedido ${id} sumiu logo após ser criado.`);
     return pedido;
@@ -305,14 +300,34 @@ export function marcarPedidoPago(db: Banco, pedidoId: number, agora: Date = new 
     const anunciante = pessoas.find((p) => Number(p.id) === pedido.anuncianteId);
     if (!cliente || !anunciante) throw new Error(`Pedido ${pedidoId} sem cliente ou anunciante.`);
     const total = formatarCentavos(pedido.subtotalCentavos);
-    enviarEmail(
-      {
-        para: texto(cliente, 'email'),
-        template: 'pedido_confirmado',
-        dados: { nome: texto(cliente, 'nome'), titulo: pedido.anuncioTitulo, pedidoId, total },
-      },
-      db,
-    );
+    if (pedido.setor === 'aluguel' && pedido.dataInicio !== null && pedido.dataFim !== null) {
+      // Aluguel (F4): o cliente recebe a confirmação com as datas no lugar do "pedido confirmado".
+      enviarEmail(
+        {
+          para: texto(cliente, 'email'),
+          template: 'reserva_confirmada',
+          dados: {
+            nome: texto(cliente, 'nome'),
+            titulo: pedido.anuncioTitulo,
+            pedidoId,
+            total,
+            entrada: formatarDataIso(pedido.dataInicio),
+            saida: formatarDataIso(pedido.dataFim),
+            noites: pedido.quantidade,
+          },
+        },
+        db,
+      );
+    } else {
+      enviarEmail(
+        {
+          para: texto(cliente, 'email'),
+          template: 'pedido_confirmado',
+          dados: { nome: texto(cliente, 'nome'), titulo: pedido.anuncioTitulo, pedidoId, total },
+        },
+        db,
+      );
+    }
     enviarEmail(
       {
         para: texto(anunciante, 'email'),
@@ -348,6 +363,25 @@ export function expirarPedidosVencidos(db: Banco, clienteId: number, agora: Date
       (pedido) => pedido.status === 'aguardando_pagamento' && !aceitaPagamento(pedido, agora),
     );
     for (const pedido of vencidos) transicionarPedido(db, pedido.id, 'expirado', agora);
+    return vencidos.length;
+  });
+}
+
+/**
+ * Expira os pedidos de ALUGUEL (de qualquer cliente) cujo prazo passou. Faxina do estado: as datas
+ * já estão livres pela regra de leitura do calendário (`ocupacoesNoPeriodo` olha `expira_em`);
+ * o calendário chama isto ao consultar a disponibilidade para o status do pedido acompanhar.
+ */
+export function expirarAlugueisVencidos(db: Banco, agora: Date = new Date()): number {
+  return emTransacao(db, () => {
+    const vencidos = db
+      .prepare(
+        `SELECT p.id FROM pedidos p JOIN anuncios a ON a.id = p.anuncio_id
+         WHERE a.setor = 'aluguel' AND p.status = 'aguardando_pagamento'
+           AND p.expira_em IS NOT NULL AND p.expira_em <= ?`,
+      )
+      .all(agora.toISOString());
+    for (const linha of vencidos) transicionarPedido(db, inteiro(linha, 'id'), 'expirado', agora);
     return vencidos.length;
   });
 }

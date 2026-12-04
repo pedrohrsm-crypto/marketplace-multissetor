@@ -69,6 +69,21 @@ export const templatesEmail = {
       `Olá, ${dados.nome}. O pedido nº ${dados.pedidoId} de "${dados.titulo}" foi pago.`,
       `Valor da venda: ${dados.total}. Você recebe ${dados.liquido}, já descontada a taxa da plataforma.`,
     ]),
+  // F4 calendario: reserva de aluguel paga (modelo genérico; o visual é da F5).
+  reserva_confirmada: (dados: {
+    nome: string;
+    titulo: string;
+    pedidoId: number;
+    total: string;
+    entrada: string;
+    saida: string;
+    noites: number;
+  }) =>
+    renderizar(`Reserva confirmada: ${dados.titulo}`, [
+      `Olá, ${dados.nome}. Recebemos o pagamento do pedido nº ${dados.pedidoId}: sua reserva está confirmada.`,
+      `Entrada em ${dados.entrada} e saída em ${dados.saida} (${dados.noites} noite(s)). Total pago: ${dados.total}.`,
+      'Acompanhe seus pedidos na página Meus pedidos.',
+    ]),
 } satisfies Record<string, (dados: never) => EmailRenderizado>;
 
 export type NomeTemplate = keyof typeof templatesEmail;

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { finalizarCompra } from '@/app/checkout/acoes';
 import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
 import { obterOfertaParaCheckout, QUANTIDADE_MAXIMA, type CodigoErroPedido } from '@/lib/dominio/pedidos.ts';
@@ -26,6 +26,8 @@ export default async function PaginaCheckout({ params, searchParams }: PageProps
   if (!Number.isSafeInteger(id) || id <= 0) notFound();
   const oferta = obterOfertaParaCheckout(await bancoDaRequisicao(), id);
   if (!oferta) notFound();
+  // Aluguel escolhe datas no calendário do anúncio (F4), não neste formulário de quantidade.
+  if (oferta.setor === 'aluguel') redirect(`/anuncio/${oferta.id}/reservar`);
   const mensagem = typeof erro === 'string' ? mensagensErro[erro as CodigoErroPedido] ?? 'Não foi possível criar o pedido.' : null;
 
   return (
@@ -49,40 +51,34 @@ export default async function PaginaCheckout({ params, searchParams }: PageProps
         </p>
       ) : null}
 
-      {oferta.setor === 'aluguel' ? (
-        <p className="aviso-bloco">
-          Reservas de aluguel por temporada escolhem as datas no calendário do anúncio (em breve).
-        </p>
-      ) : (
-        <form action={finalizarCompra.bind(null, oferta.id)} className="formulario">
-          <label className="campo">
-            <span>{rotuloQuantidade[oferta.unidade]}</span>
-            <input type="number" name="quantidade" min={1} max={QUANTIDADE_MAXIMA} defaultValue={1} required />
+      <form action={finalizarCompra.bind(null, oferta.id)} className="formulario">
+        <label className="campo">
+          <span>{rotuloQuantidade[oferta.unidade]}</span>
+          <input type="number" name="quantidade" min={1} max={QUANTIDADE_MAXIMA} defaultValue={1} required />
+        </label>
+        <fieldset className="campo">
+          <legend>Forma de pagamento</legend>
+          <label className="opcao">
+            <input type="radio" name="metodo" value="pix" defaultChecked /> Pix
           </label>
-          <fieldset className="campo">
-            <legend>Forma de pagamento</legend>
-            <label className="opcao">
-              <input type="radio" name="metodo" value="pix" defaultChecked /> Pix
-            </label>
-            <label className="opcao">
-              <input type="radio" name="metodo" value="cartao" /> Cartão de crédito
-            </label>
-          </fieldset>
-          <p className="suave">
-            {modoPagamentos() === 'simulado'
-              ? 'Modo de demonstração: o pagamento é simulado e nenhum valor é cobrado.'
-              : 'Modo sandbox: você vai para o ambiente de teste do provedor. Nenhum valor real é cobrado.'}
-          </p>
-          <div className="acoes">
-            <button type="submit" className="botao">
-              Ir para o pagamento
-            </button>
-            <Link href="/" className="botao botao--secundario">
-              Voltar
-            </Link>
-          </div>
-        </form>
-      )}
+          <label className="opcao">
+            <input type="radio" name="metodo" value="cartao" /> Cartão de crédito
+          </label>
+        </fieldset>
+        <p className="suave">
+          {modoPagamentos() === 'simulado'
+            ? 'Modo de demonstração: o pagamento é simulado e nenhum valor é cobrado.'
+            : 'Modo sandbox: você vai para o ambiente de teste do provedor. Nenhum valor real é cobrado.'}
+        </p>
+        <div className="acoes">
+          <button type="submit" className="botao">
+            Ir para o pagamento
+          </button>
+          <Link href="/" className="botao botao--secundario">
+            Voltar
+          </Link>
+        </div>
+      </form>
     </>
   );
 }

@@ -62,7 +62,7 @@ datas de calendário `AAAA-MM-DD` com **fim exclusivo**.
 sandbox. Os registros do app seguem em `pagamentos` e `eventos_webhook`.
 
 **Fica para as próximas frentes** (regra num lugar só): checagem de sobreposição de datas (F4, com
-`emTransacao`, que abre `BEGIN IMMEDIATE`). A taxa e a moderação de anúncios moram em `lib/dominio/`
+`emTransacao`, que abre `BEGIN IMMEDIATE`; entregue, ver "F4 · Calendário"). A taxa e a moderação de anúncios moram em `lib/dominio/`
 (F2); a máquina de status do pedido, em `lib/dominio/pedidos.ts` (F3).
 
 ## Funções públicas
@@ -179,6 +179,47 @@ simulado, só o dono do pedido), `/pedidos` (lista do cliente: pagar de novo, ca
 - `webhook.ts` — `tratarWebhook(request, deps)`: 401 assinatura inválida/expirada; 400 corpo inválido;
   evento repetido → 200 sem reprocessar (`eventos_webhook` UNIQUE); status sempre consultado na fonte;
   valor divergente não paga; **500 em falha de banco ou da consulta** (nada fica gravado, o reenvio processa).
+
+## F4 · Calendário (aluguel por temporada, #4)
+
+> Atualizado em 2026-12-04 pela frente `front/calendario-aluguel`. Sem migration: usa `bloqueios_calendario` da 001.
+
+### Rotas
+| Rota | Quem | O que faz |
+|---|---|---|
+| `/anuncio/[id]/reservar` (`?mes=AAAA-MM&entrada=&saida=&erro=`) | cliente | Calendário mensal; escolhe entrada e saída por links (sem JavaScript no navegador), vê noites, total e a taxa (só informação) e confirma. Anúncio que não é aluguel aprovado → 404. |
+| `/anunciante/calendario` (`?anuncio=&mes=`) | anunciante | Calendário do próprio imóvel, formulário de bloquear/desbloquear datas e lista de ocupações. Outro papel → 403. |
+| `/checkout/[anuncioId]` | cliente | Para aluguel, redireciona para `/anuncio/[id]/reservar`. |
+
+A confirmação usa a Server Function `finalizarCompra` da F3: o formulário do calendário envia `entrada`/`saida`
+no lugar de `quantidade` (gancho explicado no PR); erro volta para a tela de reserva.
+
+### `lib/dominio/calendario.ts` — a única regra de disponibilidade
+- Intervalo `[entrada, saída)`: a noite da saída **não** é ocupada, então saída = entrada de outra reserva é permitido.
+  Sobreposição: `existente.início < novo.fim E existente.fim > novo.início`.
+- **O que ocupa uma noite** (`ocupacoesNoPeriodo`, a leitura única): bloqueio manual; reserva de pedido `pago`; reserva
+  de pedido `aguardando_pagamento` com `expira_em` no futuro. Pedido `cancelado`/`expirado` (ou prazo vencido) libera
+  as datas pela própria leitura, sem apagar linha: não há data presa por um status que ninguém atualizou.
+- `validarPeriodo`: datas reais, mínimo 1 noite, máximo 30, entrada a partir de hoje (dia de Brasília), até 365 dias à frente.
+- `reservar(db, { anuncioId, inicio, fim, pedidoId })`: em `emTransacao` (`BEGIN IMMEDIATE`, ou savepoint dentro de
+  outra transação), confere o anúncio (aluguel aprovado) e as noites; `criarPedido` a chama na mesma transação do
+  `INSERT` do pedido, então pedido e reserva nascem juntos ou nenhum dos dois. Erro: `ErroCalendario` (`codigo`).
+- `disponibilidade(db, anuncioId, mes)` / `estadoDasNoites(db, anuncioId, inicio, fim)`: estado de cada noite
+  (`livre | passado | bloqueado | reservado | pendente`).
+- `bloquearPeriodo` / `desbloquearPeriodo`: só o dono do anúncio (conferido no domínio, além do `exigirPapel`). Desbloquear
+  recorta o bloqueio (sobram as pontas) e recusa período com reserva paga ou aguardando pagamento, ou com noite não bloqueada.
+- Datas puras (`dataValida`, `noitesEntre`, `somarDias`, `hojeEmBrasilia`…) moram aqui; `pedidos.ts` as importa.
+
+### Costuras com a F3
+- `criarPedido` (aluguel) chama `reservar` na mesma transação; `ErroCalendario` propaga ao chamador.
+- `expirarAlugueisVencidos(db)` em `pedidos.ts`: expira (pela `transicionarPedido`) os pedidos de aluguel vencidos; as telas de
+  calendário a chamam ao consultar. O prazo é o do próprio pedido (`PRAZO_PAGAMENTO_MS`, 60 min): um prazo menor (30 min)
+  contradiria o Pix do sandbox, que exige 30 min de vencimento, e abriria as datas enquanto a cobrança ainda vale.
+- `marcarPedidoPago` envia `reserva_confirmada` (com as datas) ao cliente de aluguel, no lugar de `pedido_confirmado`.
+
+### Componente
+`components/CalendarioMensal.tsx` (servidor): tabela com cabeçalhos, cada dia com nome acessível ("5 de dezembro,
+reservado"), estado também por símbolo (não só cor), foco visível, navegação de mês por links. Só tokens existentes.
 
 ## Variáveis de ambiente
 Todas em `.env.example` com valor fictício. Sem nenhuma, `npm run dev` funciona (modo simulado).

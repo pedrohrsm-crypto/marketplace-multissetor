@@ -36,3 +36,23 @@ const dataHora = new Intl.DateTimeFormat('pt-BR', {
 export function formatarDataHora(iso: string): string {
   return dataHora.format(new Date(iso));
 }
+
+/** Data de calendário `AAAA-MM-DD` → "03/12/2026" (sem fuso: é um dia, não um instante). */
+export function formatarDataIso(data: string): string {
+  const [ano, mes, dia] = data.split('-');
+  return `${dia}/${mes}/${ano}`;
+}
+
+const nomesDosMeses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+/** `AAAA-MM` → "dezembro de 2026". */
+export function formatarMes(mes: string): string {
+  const [ano, numero] = mes.split('-');
+  return `${nomesDosMeses[Number(numero) - 1]} de ${ano}`;
+}
+
+/** `AAAA-MM-DD` → "5 de dezembro" (rótulo falado do dia). */
+export function formatarDiaPorExtenso(data: string): string {
+  const [, mes, dia] = data.split('-');
+  return `${Number(dia)} de ${nomesDosMeses[Number(mes) - 1]}`;
+}
