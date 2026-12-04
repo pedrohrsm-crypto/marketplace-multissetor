@@ -33,6 +33,12 @@ export async function Cabecalho() {
                 <Link href="/anunciante/anuncios">Meus anúncios</Link>
               </li>
             ) : null}
+            {/* F4 calendario */}
+            {sessao?.usuario.papel === 'anunciante' ? (
+              <li>
+                <Link href="/anunciante/calendario">Calendário</Link>
+              </li>
+            ) : null}
             {sessao?.usuario.papel === 'admin' ? (
               <>
                 <li>

@@ -4,6 +4,7 @@ import { emTransacao, exigirMudancas, inserir, type Banco } from '../db/index.ts
 import { SETORES, type SlugSetor, type Unidade } from '../db/consultas.ts';
 import { enviarEmail } from '../email/index.ts';
 import { formatarCentavos } from '../formato.ts';
+import { dataValida, noitesEntre, reservar } from './calendario.ts';
 import { calcularTaxa } from './taxa.ts';
 
 export const STATUS_PEDIDO = ['aguardando_pagamento', 'pago', 'cancelado', 'expirado'] as const;
@@ -159,26 +160,24 @@ export type EntradaPedido = {
   metodo: MetodoPagamento;
   /** Itens (comida) ou horas (serviços). Em aluguel é calculada pelas datas. */
   quantidade?: number;
-  /** Só aluguel: `AAAA-MM-DD`, fim exclusivo. A disponibilidade é da F4 (calendário). */
+  /** Só aluguel: `AAAA-MM-DD`, fim exclusivo. A disponibilidade é de `calendario.ts` (F4). */
   dataInicio?: string;
   dataFim?: string;
 };
 
-const DATA_ISO = /^\d{4}-\d{2}-\d{2}$/;
-
-function dataValida(valor: string): boolean {
-  if (!DATA_ISO.test(valor)) return false;
-  const data = new Date(`${valor}T00:00:00Z`);
-  return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === valor;
-}
-
-function noitesEntre(inicio: string, fim: string): number {
-  return Math.round((Date.parse(`${fim}T00:00:00Z`) - Date.parse(`${inicio}T00:00:00Z`)) / 86_400_000);
+/** Subtotal = preço × quantidade (itens, horas ou noites), em centavos inteiros. A tela de reserva usa a mesma conta. */
+export function calcularSubtotal(precoCentavos: number, quantidade: number): number {
+  const subtotal = precoCentavos * quantidade;
+  if (!Number.isSafeInteger(subtotal)) {
+    throw new ErroPedido('quantidade_invalida', 'Valor do pedido fora do limite.');
+  }
+  return subtotal;
 }
 
 /**
  * Cria o pedido em `aguardando_pagamento`. Só anúncio aprovado; só perfil cliente.
  * Calcula subtotal, faz o snapshot de `taxa_bps` do setor e grava taxa e líquido.
+ * Aluguel também reserva as datas (`ErroCalendario` se indisponíveis; nada é gravado).
  */
 export function criarPedido(db: Banco, entrada: EntradaPedido, agora: Date = new Date()): Pedido {
   if (!(METODOS_PAGAMENTO as readonly string[]).includes(entrada.metodo)) {
@@ -224,10 +223,7 @@ export function criarPedido(db: Banco, entrada: EntradaPedido, agora: Date = new
       }
     }
 
-    const subtotalCentavos = inteiro(anuncio, 'preco_centavos') * quantidade;
-    if (!Number.isSafeInteger(subtotalCentavos)) {
-      throw new ErroPedido('quantidade_invalida', 'Valor do pedido fora do limite.');
-    }
+    const subtotalCentavos = calcularSubtotal(inteiro(anuncio, 'preco_centavos'), quantidade);
     const taxaBps = inteiro(anuncio, 'taxa_bps');
     const { taxaCentavos, liquidoCentavos } = calcularTaxa(subtotalCentavos, taxaBps);
     const agoraIso = agora.toISOString();
@@ -256,6 +252,11 @@ export function criarPedido(db: Banco, entrada: EntradaPedido, agora: Date = new
       },
       'criar pedido',
     );
+    // Aluguel: a disponibilidade e a gravação da reserva são do calendário (F4), na MESMA transação:
+    // se as datas estiverem ocupadas, `reservar` lança `ErroCalendario` e o pedido não existe.
+    if (dataInicio !== null && dataFim !== null) {
+      reservar(db, { anuncioId: entrada.anuncioId, inicio: dataInicio, fim: dataFim, pedidoId: id }, agora);
+    }
     const pedido = obterPedido(db, id);
     if (!pedido) throw new Error(`Pedido ${id} sumiu logo após ser criado.`);
     return pedido;
@@ -305,14 +306,34 @@ export function marcarPedidoPago(db: Banco, pedidoId: number, agora: Date = new 
     const anunciante = pessoas.find((p) => Number(p.id) === pedido.anuncianteId);
     if (!cliente || !anunciante) throw new Error(`Pedido ${pedidoId} sem cliente ou anunciante.`);
     const total = formatarCentavos(pedido.subtotalCentavos);
-    enviarEmail(
-      {
-        para: texto(cliente, 'email'),
-        template: 'pedido_confirmado',
-        dados: { nome: texto(cliente, 'nome'), titulo: pedido.anuncioTitulo, pedidoId, total },
-      },
-      db,
-    );
+    if (pedido.setor === 'aluguel' && pedido.dataInicio !== null && pedido.dataFim !== null) {
+      // Aluguel (F4): o cliente recebe a confirmação com as datas no lugar do "pedido confirmado".
+      enviarEmail(
+        {
+          para: texto(cliente, 'email'),
+          template: 'reserva_confirmada',
+          dados: {
+            nome: texto(cliente, 'nome'),
+            pedidoId,
+            tituloAnuncio: pedido.anuncioTitulo,
+            dataInicio: pedido.dataInicio,
+            dataFim: pedido.dataFim,
+            noites: pedido.quantidade,
+            totalCentavos: pedido.subtotalCentavos,
+          },
+        },
+        db,
+      );
+    } else {
+      enviarEmail(
+        {
+          para: texto(cliente, 'email'),
+          template: 'pedido_confirmado',
+          dados: { nome: texto(cliente, 'nome'), titulo: pedido.anuncioTitulo, pedidoId, total },
+        },
+        db,
+      );
+    }
     enviarEmail(
       {
         para: texto(anunciante, 'email'),

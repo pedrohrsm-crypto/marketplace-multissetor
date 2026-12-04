@@ -732,6 +732,191 @@ fieldset.campo {
   color: var(--cor-pendente);
 }
 
+/* F4 calendario: calendário mensal do aluguel. Só tokens existentes (pares claro/escuro já definidos). */
+.so-leitor {
+  position: absolute;
+  width: 0.0625rem;
+  height: 0.0625rem;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.calendario {
+  max-width: 30rem;
+  margin-bottom: var(--espaco-6);
+}
+
+.calendario__navegacao {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+  gap: var(--espaco-2);
+  margin-bottom: var(--espaco-3);
+}
+
+.calendario__navegacao .botao {
+  min-width: 0;
+  font-size: var(--texto-pequeno);
+  text-align: center;
+}
+
+/* O título ocupa a primeira linha; "anterior" e "próximo" ficam lado a lado embaixo. */
+.calendario__titulo {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  margin: 0;
+  text-align: center;
+}
+
+.calendario__titulo::first-letter {
+  text-transform: uppercase;
+}
+
+.calendario__tabela {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: var(--espaco-1);
+}
+
+.calendario__tabela th {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--cor-texto-suave);
+}
+
+.calendario__celula {
+  padding: 0;
+}
+
+.calendario__dia {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: var(--espaco-1);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+.calendario__numero {
+  font-weight: 600;
+}
+
+.calendario__marca {
+  min-height: 1em;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+a.calendario__dia:hover {
+  border-color: var(--cor-primaria);
+}
+
+.calendario__dia--passado {
+  background: var(--cor-superficie-alt);
+  color: var(--cor-texto-suave);
+}
+
+.calendario__dia--reservado {
+  background: var(--cor-perigo-fundo);
+  border-color: var(--cor-perigo);
+  color: var(--cor-perigo);
+}
+
+.calendario__dia--pendente {
+  background: var(--cor-pendente-fundo);
+  border-color: var(--cor-pendente);
+  color: var(--cor-pendente);
+}
+
+.calendario__dia--bloqueado {
+  background: var(--cor-superficie-alt);
+  border-style: dashed;
+  color: var(--cor-texto);
+}
+
+.calendario__dia--estadia {
+  background: var(--cor-sucesso-fundo);
+  border-color: var(--cor-sucesso);
+  color: var(--cor-sucesso);
+}
+
+.calendario__dia--marcado {
+  background: var(--cor-primaria);
+  border-color: var(--cor-primaria);
+  color: var(--cor-primaria-texto);
+}
+
+.calendario__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2) var(--espaco-4);
+  margin: var(--espaco-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--texto-pequeno);
+}
+
+.calendario__amostra {
+  display: inline-block;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio);
+  text-align: center;
+  line-height: 1.1rem;
+  vertical-align: middle;
+}
+
+.calendario__amostra--livre {
+  background: var(--cor-superficie);
+}
+
+.calendario__amostra--reservado {
+  background: var(--cor-perigo-fundo);
+  border-color: var(--cor-perigo);
+  color: var(--cor-perigo);
+}
+
+.calendario__amostra--pendente {
+  background: var(--cor-pendente-fundo);
+  border-color: var(--cor-pendente);
+  color: var(--cor-pendente);
+}
+
+.calendario__amostra--bloqueado {
+  background: var(--cor-superficie-alt);
+  border-style: dashed;
+}
+
+.reserva-resumo {
+  max-width: 36rem;
+}
+
+.lista-imoveis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+  margin: 0 0 var(--espaco-3);
+  padding: 0;
+  list-style: none;
+}
+
+/* Radios do formulário de reserva: sem o 100% de largura herdado de `.campo input`. */
+.reserva-resumo .opcao input {
+  width: auto;
+}
+
 /* F5 painel-anunciante: resumo do mês, filtros, tabela que empilha em tela estreita e filtro da caixa de e-mails. */
 .resumo {
   display: grid;
@@ -795,14 +980,7 @@ fieldset.campo {
   font-weight: 400;
 }
 
-.so-leitor {
-  position: absolute;
-  width: var(--borda);
-  height: var(--borda);
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+/* `.so-leitor` vem do bloco da F4 (mesmas regras). */
 
 .tabela--empilhada th[scope='row'] {
   font-weight: 600;

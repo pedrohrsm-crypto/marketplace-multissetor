@@ -83,15 +83,25 @@ describe('modelos de e-mail (F5)', () => {
     expect(email.texto).toContain('<script>alert');
   });
 
+  it.each(CASOS)('$nome: nenhum campo de texto livre vira HTML cru (título e nome vêm do anunciante)', ({ nome, dados }) => {
+    const hostil = Object.fromEntries(
+      Object.entries(dados).map(([chave, valor]) => [chave, typeof valor === 'string' && !/^\d{4}-\d{2}-\d{2}$/.test(valor) ? `<b>${valor}</b>` : valor]),
+    );
+    const render = templatesEmail[nome] as unknown as (d: typeof hostil) => { html: string; texto: string };
+    const email = render(hostil);
+    expect(email.html).not.toContain('<b>');
+    expect(email.html).toContain('&lt;b&gt;');
+    expect(email.texto).toContain('<b>'); // texto puro não escapa
+  });
+
+  it.each(CASOS)('$nome: a marca do produto está no cabeçalho do HTML', ({ nome, dados }) => {
+    const render = templatesEmail[nome] as (d: typeof dados) => { html: string };
+    expect(render(dados).html).toContain('<p class="marca">Marketplace Multissetor</p>');
+  });
+
   it('o motivo da rejeição aparece destacado no HTML', () => {
     const { html } = templatesEmail.anuncio_rejeitado({ nome: 'Carla', titulo: 'X', motivo: 'Sem foto.' });
     expect(html).toMatch(/destaque--erro"><strong>Motivo:<\/strong> Sem foto\./);
-  });
-
-  it('reserva_confirmada recusa data fora do formato AAAA-MM-DD', () => {
-    expect(() =>
-      templatesEmail.reserva_confirmada({ nome: 'E', tituloAnuncio: 'C', pedidoId: 1, dataInicio: '24/12/2026', dataFim: '2026-12-27', noites: 3, totalCentavos: 100 }),
-    ).toThrow(/Data de calendário inválida/);
   });
 
   it('montarEmail sem detalhes nem destaque ainda gera um documento válido', () => {

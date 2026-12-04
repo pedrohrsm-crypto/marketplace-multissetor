@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarPedido, marcarPedidoPago, transicionarPedido } from '../lib/dominio/pedidos.ts';
+import { aceitaPagamento, criarPedido, marcarPedidoPago, obterPedido, transicionarPedido } from '../lib/dominio/pedidos.ts';
 import { atualizarTaxaSetor } from '../lib/dominio/taxa.ts';
 import {
   intervaloDoMes,
@@ -199,5 +199,34 @@ describe('pedido vencido no painel', () => {
     expect(listarPedidosRecebidos(ctx.db, ctx.bruno, null, 50, depois).pedidos[0]?.status).toBe('expirado');
     expect(listarPedidosRecebidos(ctx.db, ctx.bruno, 'expirado', 50, depois).pedidos.map((p) => p.id)).toEqual([pedido.id]);
     expect(listarPedidosRecebidos(ctx.db, ctx.bruno, 'aguardando_pagamento', 50, depois).pedidos).toEqual([]);
+  });
+
+  it('fronteira: com expira_em == agora o painel concorda com aceitaPagamento (vencido)', () => {
+    const ctx = bancoSemeado();
+    const pedido = criarPedido(ctx.db, { anuncioId: ctx.marmita, clienteId: ctx.elisa, metodo: 'pix' }, AGORA);
+    const gravado = obterPedido(ctx.db, pedido.id);
+    if (!gravado?.expiraEm) throw new Error('pedido sem prazo');
+    const noInstante = new Date(gravado.expiraEm);
+    const umMsAntes = new Date(noInstante.getTime() - 1);
+    for (const instante of [umMsAntes, noInstante]) {
+      const painel = listarPedidosRecebidos(ctx.db, ctx.bruno, null, 50, instante).pedidos[0]?.status;
+      expect(painel).toBe(aceitaPagamento(gravado, instante) ? 'aguardando_pagamento' : 'expirado');
+    }
+    expect(aceitaPagamento(gravado, noInstante)).toBe(false);
+    expect(listarPedidosRecebidos(ctx.db, ctx.bruno, 'expirado', 50, noInstante).pedidos).toHaveLength(1);
+    expect(listarPedidosRecebidos(ctx.db, ctx.bruno, 'aguardando_pagamento', 50, umMsAntes).pedidos).toHaveLength(1);
+  });
+
+  it('os filtros por prazo recortam depois da derivação, antes do limite', () => {
+    const ctx = bancoSemeado();
+    // 1 pedido vencido, 3 ainda no prazo (criados depois, logo mais recentes).
+    criarPedido(ctx.db, { anuncioId: ctx.marmita, clienteId: ctx.elisa, metodo: 'pix' }, AGORA);
+    const depois = new Date(AGORA.getTime() + 61 * 60 * 1000);
+    for (let i = 0; i < 3; i++) criarPedido(ctx.db, { anuncioId: ctx.marmita, clienteId: ctx.elisa, metodo: 'pix' }, depois);
+    const consulta = new Date(depois.getTime() + 1000);
+    expect(listarPedidosRecebidos(ctx.db, ctx.bruno, 'expirado', 2, consulta).pedidos).toHaveLength(1);
+    const aguardando = listarPedidosRecebidos(ctx.db, ctx.bruno, 'aguardando_pagamento', 2, consulta);
+    expect(aguardando.pedidos).toHaveLength(2);
+    expect(aguardando.truncado).toBe(true);
   });
 });

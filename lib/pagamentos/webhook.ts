@@ -2,6 +2,7 @@
 // idempotência por (provedor, evento_id) com chave única, status consultado NA FONTE antes de mudar o
 // pedido, e 500 se o banco falhar (o provedor reenvia). Usado pela rota e pelo modo simulado.
 import { exigirMudancas, emTransacao, type Banco } from '../db/index.ts';
+import { datasSoDoPedido } from '../dominio/calendario.ts';
 import { marcarPedidoPago, obterPedido } from '../dominio/pedidos.ts';
 import { verificarAssinatura } from './assinatura.ts';
 import type { PagamentoConsultado, ProvedorPagamento } from './tipos.ts';
@@ -84,6 +85,15 @@ function aplicarPagamento(db: Banco, provedor: string, pagamento: PagamentoConsu
   // Cancelado ou expirado e pago na fonte: fica em `pagamentos` como aprovado para conciliação
   // (estorno está fora do escopo do MVP).
   if (pedido.status !== 'aguardando_pagamento') return 'pedido_encerrado';
+  // Aluguel (F4): aviso tardio, depois que o prazo liberou as datas e outra pessoa as reservou, não paga
+  // uma segunda reserva sobreposta. Fica em `pagamentos` como aprovado para conciliação, como acima.
+  if (
+    pedido.dataInicio !== null &&
+    pedido.dataFim !== null &&
+    !datasSoDoPedido(db, { id: pedido.id, anuncioId: pedido.anuncioId, dataInicio: pedido.dataInicio, dataFim: pedido.dataFim }, agora)
+  ) {
+    return 'pedido_encerrado';
+  }
   marcarPedidoPago(db, pedido.id, agora);
   return 'processado';
 }

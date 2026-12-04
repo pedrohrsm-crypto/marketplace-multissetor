@@ -12,7 +12,7 @@ import {
   resumoMensal,
   type FiltroPedido,
 } from '@/lib/dominio/relatorios.ts';
-import { formatarBps, formatarCentavos, formatarDataHora, rotuloUnidade } from '@/lib/formato.ts';
+import { formatarBps, formatarCentavos, formatarDataHora, formatarDataIso, formatarMes, rotuloUnidade } from '@/lib/formato.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
 import { EtiquetaStatus } from '@/components/EtiquetaStatus';
 
@@ -38,20 +38,6 @@ function quantidadePorExtenso(unidade: Unidade, quantidade: number): string {
   return NOME_UNIDADE[unidade][quantidade === 1 ? 0 : 1];
 }
 
-/** `AAAA-MM-DD` → `DD/MM/AAAA` (data de calendário, sem fuso). */
-function dataCurta(data: string): string {
-  const [ano, mes, dia] = data.split('-');
-  return `${dia}/${mes}/${ano}`;
-}
-
-function nomeDoMes(mes: string): string {
-  const [ano, numero] = mes.split('-').map(Number);
-  if (ano === undefined || numero === undefined) throw new Error(`Mês inválido: ${mes}`);
-  return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(Date.UTC(ano, numero - 1, 1)),
-  );
-}
-
 export default async function PainelAnunciante({ searchParams }: PageProps<'/anunciante'>) {
   const { usuario } = await exigirPapel('anunciante');
   const { status } = await searchParams;
@@ -71,7 +57,7 @@ export default async function PainelAnunciante({ searchParams }: PageProps<'/anu
       </div>
 
       <section aria-labelledby="titulo-resumo">
-        <h2 id="titulo-resumo">Vendas pagas em {nomeDoMes(resumo.mes)}</h2>
+        <h2 id="titulo-resumo">Vendas pagas em {formatarMes(resumo.mes)}</h2>
         <dl className="resumo" data-testid="resumo-mes">
           <div className="resumo__item">
             <dt>Vendas pagas</dt>
@@ -155,7 +141,7 @@ export default async function PainelAnunciante({ searchParams }: PageProps<'/anu
                     <td role="cell" data-rotulo="Período"><div>
                       {pedido.dataInicio && pedido.dataFim ? (
                         <>
-                          {dataCurta(pedido.dataInicio)} a {dataCurta(pedido.dataFim)}
+                          {formatarDataIso(pedido.dataInicio)} a {formatarDataIso(pedido.dataFim)}
                           <span className="suave bloco">
                             {pedido.quantidade} {quantidadePorExtenso('noite', pedido.quantidade)}
                           </span>

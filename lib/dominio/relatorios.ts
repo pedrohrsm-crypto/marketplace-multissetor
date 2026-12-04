@@ -3,7 +3,7 @@
 // criado). Mudar a taxa do setor depois não altera pedidos antigos (regra de `lib/dominio/taxa.ts`).
 import type { Banco } from '../db/index.ts';
 import { inteiro, texto, textoOuNulo, umDe, type Unidade } from '../db/consultas.ts';
-import { STATUS_PEDIDO, type StatusPedido } from './pedidos.ts';
+import { STATUS_PEDIDO, aceitaPagamento, type StatusPedido } from './pedidos.ts';
 
 /** Filtro da lista de pedidos: um status, ou pagamentos aprovados em pedido já encerrado. */
 export const FILTROS_PEDIDO = [...STATUS_PEDIDO, 'a_conciliar'] as const;
@@ -44,12 +44,6 @@ export function intervaloDoMes(agora: Date): { mes: string; inicio: string; fim:
 
 // Pedido encerrado sem pagamento, mas com cobrança aprovada na fonte (aviso chegou depois do prazo
 // ou do cancelamento — `pedido_encerrado` em `lib/pagamentos/webhook.ts`). Não entra nos totais.
-// Pedido `aguardando_pagamento` cujo prazo (`expira_em`) já passou vale como `expirado` — o mesmo
-// critério de `aceitaPagamento` (lib/dominio/pedidos.ts). A gravação do status `expirado` acontece
-// quando o cliente abre /pedidos; o painel não espera por isso para mostrar a verdade.
-const STATUS_EFETIVO = `CASE WHEN p.status = 'aguardando_pagamento' AND p.expira_em IS NOT NULL
-  AND p.expira_em <= :agora THEN 'expirado' ELSE p.status END`;
-
 const A_CONCILIAR = `p.status IN ('cancelado', 'expirado')
   AND EXISTS (SELECT 1 FROM pagamentos g WHERE g.pedido_id = p.id AND g.status = 'aprovado')`;
 
@@ -118,45 +112,60 @@ export function listarPedidosRecebidos(
   limite: number = LIMITE_PEDIDOS_PAINEL,
   agora: Date = new Date(),
 ): { pedidos: PedidoRecebido[]; truncado: boolean } {
-  const condicao =
-    filtro === null ? '' : filtro === 'a_conciliar' ? `AND ${A_CONCILIAR}` : `AND ${STATUS_EFETIVO} = :status`;
-  const parametros: Record<string, string | number> = {
-    anunciante: anuncianteId,
-    limite: limite + 1,
-    agora: agora.toISOString(),
-  };
-  if (filtro !== null && filtro !== 'a_conciliar') parametros.status = filtro;
+  // O prazo de pagamento é regra de `pedidos.ts` (`aceitaPagamento`): aqui o SQL só traz o status
+  // gravado e `expira_em`, e o status exibido é derivado em TS. Para os filtros que dependem do
+  // prazo (aguardando/expirado), o recorte e o limite vêm depois da derivação.
+  const dependeDoPrazo = filtro === 'aguardando_pagamento' || filtro === 'expirado';
+  let condicao = '';
+  const parametros: Record<string, string | number> = { anunciante: anuncianteId };
+  if (filtro === 'a_conciliar') condicao = `AND ${A_CONCILIAR}`;
+  else if (dependeDoPrazo) condicao = "AND p.status IN ('aguardando_pagamento', 'expirado')";
+  else if (filtro !== null) {
+    condicao = 'AND p.status = :status';
+    parametros.status = filtro;
+  }
+  let limiteSql = '';
+  if (!dependeDoPrazo) {
+    limiteSql = 'LIMIT :limite';
+    parametros.limite = limite + 1;
+  }
   const linhas = db
     .prepare(
       `SELECT p.id, p.anuncio_id, a.titulo AS anuncio_titulo, a.unidade, u.nome AS cliente_nome,
               p.quantidade, p.data_inicio, p.data_fim, p.subtotal_centavos, p.taxa_bps,
-              p.taxa_centavos, p.liquido_centavos, ${STATUS_EFETIVO} AS status, p.criado_em, p.pago_em,
+              p.taxa_centavos, p.liquido_centavos, p.status, p.expira_em, p.criado_em, p.pago_em,
               (${A_CONCILIAR}) AS a_conciliar
        FROM pedidos p
        JOIN anuncios a ON a.id = p.anuncio_id
        JOIN usuarios u ON u.id = p.cliente_id
        WHERE a.anunciante_id = :anunciante ${condicao}
        ORDER BY p.criado_em DESC, p.id DESC
-       LIMIT :limite`,
+       ${limiteSql}`,
     )
     .all(parametros);
-  const pedidos = linhas.slice(0, limite).map((linha) => ({
-    id: inteiro(linha, 'id'),
-    anuncioId: inteiro(linha, 'anuncio_id'),
-    anuncioTitulo: texto(linha, 'anuncio_titulo'),
-    unidade: umDe(['item', 'hora', 'noite'] as const, linha, 'unidade'),
-    clienteNome: texto(linha, 'cliente_nome'),
-    quantidade: inteiro(linha, 'quantidade'),
-    dataInicio: textoOuNulo(linha, 'data_inicio'),
-    dataFim: textoOuNulo(linha, 'data_fim'),
-    subtotalCentavos: inteiro(linha, 'subtotal_centavos'),
-    taxaBps: inteiro(linha, 'taxa_bps'),
-    taxaCentavos: inteiro(linha, 'taxa_centavos'),
-    liquidoCentavos: inteiro(linha, 'liquido_centavos'),
-    status: umDe(STATUS_PEDIDO, linha, 'status'),
-    criadoEm: texto(linha, 'criado_em'),
-    pagoEm: textoOuNulo(linha, 'pago_em'),
-    aConciliar: inteiro(linha, 'a_conciliar') === 1,
-  }));
-  return { pedidos, truncado: linhas.length > limite };
+  const todos = linhas.map((linha) => {
+    const gravado = umDe(STATUS_PEDIDO, linha, 'status');
+    const expiraEm = textoOuNulo(linha, 'expira_em');
+    const vencido = gravado === 'aguardando_pagamento' && !aceitaPagamento({ status: gravado, expiraEm }, agora);
+    return {
+      id: inteiro(linha, 'id'),
+      anuncioId: inteiro(linha, 'anuncio_id'),
+      anuncioTitulo: texto(linha, 'anuncio_titulo'),
+      unidade: umDe(['item', 'hora', 'noite'] as const, linha, 'unidade'),
+      clienteNome: texto(linha, 'cliente_nome'),
+      quantidade: inteiro(linha, 'quantidade'),
+      dataInicio: textoOuNulo(linha, 'data_inicio'),
+      dataFim: textoOuNulo(linha, 'data_fim'),
+      subtotalCentavos: inteiro(linha, 'subtotal_centavos'),
+      taxaBps: inteiro(linha, 'taxa_bps'),
+      taxaCentavos: inteiro(linha, 'taxa_centavos'),
+      liquidoCentavos: inteiro(linha, 'liquido_centavos'),
+      status: vencido ? ('expirado' as const) : gravado,
+      criadoEm: texto(linha, 'criado_em'),
+      pagoEm: textoOuNulo(linha, 'pago_em'),
+      aConciliar: inteiro(linha, 'a_conciliar') === 1,
+    };
+  });
+  const visiveis = dependeDoPrazo ? todos.filter((pedido) => pedido.status === filtro) : todos;
+  return { pedidos: visiveis.slice(0, limite), truncado: visiveis.length > limite };
 }
