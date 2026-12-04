@@ -912,8 +912,8 @@ a.calendario__dia:hover {
   list-style: none;
 }
 
-/* Radios do formulário de reserva: sem o 100% de largura herdado de `.campo input`. */
-.reserva-resumo .opcao input {
+/* Radios de forma de pagamento (reserva e checkout): sem o 100% de largura herdado de `.campo input`. */
+.opcao input {
   width: auto;
 }
 
