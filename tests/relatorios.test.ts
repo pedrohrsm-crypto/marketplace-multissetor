@@ -125,7 +125,7 @@ describe('listarPedidosRecebidos', () => {
     const ctx = bancoSemeado();
     const pago = pedidoPago(ctx, ctx.marmita, 3);
     criarPedido(ctx.db, { anuncioId: ctx.marmita, clienteId: ctx.elisa, metodo: 'cartao' }, AGORA);
-    const soPagos = listarPedidosRecebidos(ctx.db, ctx.bruno, 'pago').pedidos;
+    const soPagos = listarPedidosRecebidos(ctx.db, ctx.bruno, 'pago', undefined, AGORA).pedidos;
     expect(soPagos).toHaveLength(1);
     expect(soPagos[0]).toMatchObject({
       id: pago.id,
@@ -138,8 +138,8 @@ describe('listarPedidosRecebidos', () => {
       status: 'pago',
       aConciliar: false,
     });
-    expect(listarPedidosRecebidos(ctx.db, ctx.bruno, 'aguardando_pagamento').pedidos).toHaveLength(1);
-    expect(listarPedidosRecebidos(ctx.db, ctx.bruno).pedidos).toHaveLength(2);
+    expect(listarPedidosRecebidos(ctx.db, ctx.bruno, 'aguardando_pagamento', undefined, AGORA).pedidos).toHaveLength(1);
+    expect(listarPedidosRecebidos(ctx.db, ctx.bruno, null, undefined, AGORA).pedidos).toHaveLength(2);
   });
 
   it('limita a lista e avisa quando há mais', () => {
