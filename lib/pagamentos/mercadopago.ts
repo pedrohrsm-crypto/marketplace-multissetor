@@ -11,6 +11,14 @@ export const URL_API_PADRAO = 'https://api.mercadopago.com';
 /** Vencimento mínimo do Pix aceito pelo provedor (doc: de 30 min a 30 dias), com folga de 1 min. */
 export const VENCIMENTO_MINIMO_PIX_MS = 31 * 60 * 1000;
 
+/** Pix pedido com menos de 31 min de prazo: o cliente precisa de um pedido novo, não de "tentar de novo". */
+export class ErroPrazoPix extends Error {
+  constructor(pedidoId: number) {
+    super(`Pix do pedido ${pedidoId}: faltam menos de 31 min do prazo; faça um pedido novo.`);
+    this.name = 'ErroPrazoPix';
+  }
+}
+
 export type OpcoesMercadoPago = {
   accessToken: string;
   agora?: () => Date;
@@ -89,7 +97,7 @@ export function criarProvedorMercadoPago(opcoes: OpcoesMercadoPago): ProvedorPag
       // O Pix vence junto com o pedido: o provedor não aceita pagamento depois do nosso prazo.
       const restante = Date.parse(pedido.expiraEm) - (opcoes.agora?.() ?? new Date()).getTime();
       if (restante < VENCIMENTO_MINIMO_PIX_MS) {
-        throw new Error(`Pix do pedido ${pedido.id}: faltam menos de 31 min do prazo; faça um pedido novo.`);
+        throw new ErroPrazoPix(pedido.id);
       }
       corpo.date_of_expiration = pedido.expiraEm;
     }

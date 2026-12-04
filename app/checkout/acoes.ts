@@ -12,6 +12,7 @@ import {
   type MetodoPagamento,
 } from '@/lib/dominio/pedidos.ts';
 import { cobrarPedido } from '@/lib/pagamentos/cobranca.ts';
+import { ErroPrazoPix } from '@/lib/pagamentos/mercadopago.ts';
 import { obterProvedor, segredoWebhook, urlDoApp } from '@/lib/pagamentos/index.ts';
 import { decidirCobrancaSimulada, obterCobrancaSimulada, reabrirCobrancaSimulada } from '@/lib/pagamentos/simulado.ts';
 import { assinarWebhook } from '@/lib/pagamentos/assinatura.ts';
@@ -28,6 +29,7 @@ async function urlDaCobranca(provedor: ProvedorPagamento, pedido: Pedido, email:
   try {
     return (await cobrarPedido(provedor, pedido, email)).redirecionarPara;
   } catch (erro) {
+    if (erro instanceof ErroPrazoPix) return `/pedidos?pedido=${pedido.id}&erro=prazo_pix`;
     console.error(`cobrança do pedido ${pedido.id} falhou`, erro);
     return `/pedidos?pedido=${pedido.id}&erro=cobranca`;
   }

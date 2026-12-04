@@ -18,6 +18,7 @@ const rotuloStatus: Record<StatusPedido, string> = {
 const mensagensErro: Record<string, string> = {
   webhook: 'Não foi possível confirmar o pagamento agora. Tente de novo em instantes.',
   cobranca: 'Não foi possível abrir o pagamento agora. O pedido continua aqui: tente Pagar de novo ou cancele.',
+  prazo_pix: 'Falta pouco para este pedido vencer e o Pix exige pelo menos 30 minutos. Cancele-o e faça um pedido novo.',
   ja_decidida: 'Esta cobrança já tinha sido decidida.',
   transicao_invalida: 'Este pedido não aceita mais essa ação.',
   nao_e_dono: 'Pedido não encontrado.',

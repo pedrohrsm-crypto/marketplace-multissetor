@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { criarPedido, obterPedido } from '../lib/dominio/pedidos.ts';
 import { assinarWebhook } from '../lib/pagamentos/assinatura.ts';
 import { obterProvedor, segredoWebhook } from '../lib/pagamentos/index.ts';
-import { criarProvedorMercadoPago, normalizarStatus } from '../lib/pagamentos/mercadopago.ts';
+import { criarProvedorMercadoPago, ErroPrazoPix, normalizarStatus } from '../lib/pagamentos/mercadopago.ts';
 import { tratarWebhook } from '../lib/pagamentos/webhook.ts';
 import { bancoSemeado } from './ajuda-pedidos.ts';
 
@@ -78,7 +78,7 @@ describe('provedor sandbox (fetch falso)', () => {
   it('Pix com menos de 31 min de prazo não é emitido (o provedor exige no mínimo 30 min)', async () => {
     const { falso, chamadas } = fetchFalso({});
     const provedor = criarProvedorMercadoPago({ accessToken: TOKEN, appUrl: 'https://demo.exemplo.test', fetch: falso, agora });
-    await expect(provedor.criarCobranca({ ...PEDIDO, expiraEm: '2026-12-03T12:30:00.000Z' }, 'pix')).rejects.toThrow(/31 min/);
+    await expect(provedor.criarCobranca({ ...PEDIDO, expiraEm: '2026-12-03T12:30:00.000Z' }, 'pix')).rejects.toBeInstanceOf(ErroPrazoPix);
     expect(chamadas).toHaveLength(0);
   });
 

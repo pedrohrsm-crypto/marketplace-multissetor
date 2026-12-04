@@ -19,7 +19,10 @@ async function entrarComo(page: Page, nome: string) {
 }
 
 async function comprar(page: Page, titulo: string, metodo: 'Pix' | 'Cartão de crédito', quantidade: number): Promise<number> {
-  await page.goto(`/checkout/${idDoAnuncio(titulo)}`);
+  // Entra pelo botão da página do anúncio (F2), como o cliente faria.
+  await page.goto(`/anuncio/${idDoAnuncio(titulo)}`);
+  await page.getByRole('link', { name: /^(Comprar|Contratar)$/ }).click();
+  await expect(page).toHaveURL(`/checkout/${idDoAnuncio(titulo)}`);
   await expect(page.getByRole('heading', { level: 2, name: titulo })).toBeVisible();
   await page.getByRole('spinbutton').fill(String(quantidade));
   await page.getByRole('radio', { name: metodo }).check();
@@ -108,6 +111,15 @@ test.describe('checkout no modo simulado', () => {
   test('anúncio pendente não tem checkout (404)', async ({ page }) => {
     await entrarComo(page, 'Elisa Cliente');
     const resposta = await page.goto(`/checkout/${idDoAnuncio('Kit sopa da semana')}`);
+    expect(resposta?.status()).toBe(404);
+  });
+
+  test('outro cliente não abre o pagamento simulado alheio (404)', async ({ page }) => {
+    await entrarComo(page, 'Elisa Cliente');
+    await comprar(page, 'Marmita de frango com legumes', 'Pix', 1);
+    const urlPagamento = page.url();
+    await entrarComo(page, 'Fábio Cliente');
+    const resposta = await page.goto(urlPagamento);
     expect(resposta?.status()).toBe(404);
   });
 

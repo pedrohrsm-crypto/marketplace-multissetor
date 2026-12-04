@@ -132,6 +132,21 @@ describe('POST /api/webhooks/pagamentos (tratarWebhook)', () => {
     expect(emailsDePedido(db)).toBe(2);
   });
 
+  it('corrida: 3 cópias do mesmo aviso em paralelo → 1 processado, 2 duplicados, 1 evento, 2 e-mails', async () => {
+    const { db, pedido, provedor, cobranca } = await cenario('aprovado');
+    const original = aviso(cobranca.id);
+    const copias = [original.clone(), original.clone(), original];
+    // Todas passam pela checagem prévia antes de qualquer gravação (a consulta à fonte é assíncrona);
+    // quem decide é a chave única com ON CONFLICT DO NOTHING.
+    const respostas = await Promise.all(copias.map((copia) => tratarWebhook(copia, deps(db, provedor))));
+    expect(respostas.map((r) => r.status)).toEqual([200, 200, 200]);
+    const desfechos = await Promise.all(respostas.map(async (r) => ((await r.json()) as { desfecho: string }).desfecho));
+    expect(desfechos.sort()).toEqual(['duplicado', 'duplicado', 'processado']);
+    expect(eventos(db)).toBe(1);
+    expect(emailsDePedido(db)).toBe(2);
+    expect(obterPedido(db, pedido.id)?.status).toBe('pago');
+  });
+
   it('dois avisos diferentes do mesmo pagamento aprovado pagam uma vez só', async () => {
     const { db, provedor, cobranca } = await cenario('aprovado');
     expect((await tratarWebhook(aviso(cobranca.id), deps(db, provedor))).status).toBe(200);
