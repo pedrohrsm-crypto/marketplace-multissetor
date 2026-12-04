@@ -8,8 +8,8 @@
 | F1 | fundacao | #1 | — | estrutural | Opus | Concluída (03-Dez) | arquivada | #11 |
 | F2 | catalogo-admin | #2 | F1 | padrão | Opus | Concluída (04-Dez) | arquivada | #13 |
 | F3 | checkout-pagamentos | #3 | F1 (usa `calcularTaxa` da F2) | padrão | Opus | Concluída (04-Dez) | arquivada | #14 |
-| F4 | calendario-aluguel | #4 | F1, F3 | padrão | Sonnet | Execução (04-Dez) | `session_016M95sdHG3athuBuWDYJXDv` | — |
-| F5 | painel-anunciante | #5 | F1, F2, F3 | padrão | Sonnet | Execução (04-Dez) | `session_016M95seyCALGCNBB69R93gY` | — |
+| F4 | calendario-aluguel | #4 | F1, F3 | padrão | Sonnet | Concluída (04-Dez) | arquivada | #17 |
+| F5 | painel-anunciante | #5 | F1, F2, F3 | padrão | Sonnet | Integração (PR #16 em revisão) | `session_016M95seyCALGCNBB69R93gY` | #16 |
 | F6 | readme-demo | #6 | F1–F5 | data-fixa | Sonnet | Pronta | — | — |
 
 ## Riscos e decisões
@@ -28,3 +28,4 @@
 | F1 · fundacao (PR #11, revisão `aprovar`, CI verde) | 2026-12-03 | `7a43393` |
 | F2 · catalogo-admin (PR #13, revisão `aprovar`, CI verde) | 2026-12-04 | `f6c0e29` |
 | F3 · checkout-pagamentos (PR #14, 1 devolução por conflito com a F2; revisão `aprovar`, CI verde) | 2026-12-04 | `0b4ee2a` |
+| F4 · calendario-aluguel (PR #17, 1 devolução: teste de concorrência e regra do prazo; revisão `aprovar`, CI verde) | 2026-12-04 | `624f69c` |
