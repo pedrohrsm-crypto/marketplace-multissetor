@@ -41,7 +41,7 @@ test.describe('catálogo por setor', () => {
 
     await expect(page.getByRole('heading', { level: 1, name: 'Lasanha de berinjela' })).toBeVisible();
     await expect(page.getByText('R$ 34,50')).toBeVisible();
-    // Comida e serviços levam ao checkout (F3); só a reserva de aluguel segue "em breve" (F4).
+    // Comida e serviços levam ao checkout (F3); o aluguel leva ao calendário de datas (F4).
     await expect(page.getByRole('link', { name: 'Comprar' })).toHaveAttribute('href', /^\/checkout\/\d+$/);
   });
 
@@ -50,8 +50,7 @@ test.describe('catálogo por setor', () => {
     await expect(page.getByText('Nenhum anúncio aprovado com esse título.')).toBeVisible();
     await page.goto('/setor/aluguel');
     await page.getByRole('link', { name: 'Chalé na serra para 4 pessoas' }).click();
-    await expect(page.getByRole('button', { name: 'Reservar' })).toBeDisabled();
-    await expect(page.getByText('em breve')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Reservar' })).toHaveAttribute('href', /^\/anuncio\/\d+\/reservar$/);
   });
 
   test('setor inexistente responde 404', async ({ page }) => {

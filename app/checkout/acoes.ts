@@ -11,6 +11,7 @@ import {
   METODOS_PAGAMENTO,
   type MetodoPagamento,
 } from '@/lib/dominio/pedidos.ts';
+import { ErroCalendario } from '@/lib/dominio/calendario.ts';
 import { cobrarPedido } from '@/lib/pagamentos/cobranca.ts';
 import { ErroPrazoPix } from '@/lib/pagamentos/mercadopago.ts';
 import { obterProvedor, segredoWebhook, urlDoApp } from '@/lib/pagamentos/index.ts';
@@ -40,14 +41,23 @@ function idPositivo(valor: unknown): number | null {
   return Number.isSafeInteger(numero) && numero > 0 ? numero : null;
 }
 
-/** Cria o pedido e manda o cliente para a cobrança do provedor (ou para a página simulada). */
+/**
+ * Cria o pedido e manda o cliente para a cobrança do provedor (ou para a página simulada).
+ * Aluguel (F4): o formulário do calendário envia `entrada` e `saida` (em vez de `quantidade`); as
+ * datas são reservadas dentro do `criarPedido` e um erro volta para a tela de reserva.
+ */
 export async function finalizarCompra(anuncioId: number, formulario: FormData): Promise<void> {
   const sessao = await exigirPapel('cliente');
   const db = await bancoDaRequisicao();
   const metodo = String(formulario.get('metodo') ?? '');
-  const quantidade = idPositivo(formulario.get('quantidade'));
-  if (!(METODOS_PAGAMENTO as readonly string[]).includes(metodo)) redirect(`/checkout/${anuncioId}?erro=metodo_invalido`);
-  if (quantidade === null) redirect(`/checkout/${anuncioId}?erro=quantidade_invalida`);
+  const dataInicio = String(formulario.get('entrada') ?? '');
+  const dataFim = String(formulario.get('saida') ?? '');
+  const comDatas = dataInicio !== '' || dataFim !== '';
+  const telaDeErro = (codigo: string) =>
+    comDatas ? `/anuncio/${anuncioId}/reservar?erro=${codigo}` : `/checkout/${anuncioId}?erro=${codigo}`;
+  const quantidade = comDatas ? null : idPositivo(formulario.get('quantidade'));
+  if (!(METODOS_PAGAMENTO as readonly string[]).includes(metodo)) redirect(telaDeErro('metodo_invalido'));
+  if (!comDatas && quantidade === null) redirect(telaDeErro('quantidade_invalida'));
 
   let destino: string;
   try {
@@ -55,11 +65,11 @@ export async function finalizarCompra(anuncioId: number, formulario: FormData): 
       anuncioId,
       clienteId: sessao.usuario.id,
       metodo: metodo as MetodoPagamento,
-      quantidade,
+      ...(comDatas ? { dataInicio, dataFim } : { quantidade: quantidade ?? undefined }),
     });
     destino = await urlDaCobranca(obterProvedor(db), pedido, sessao.usuario.email);
   } catch (erro) {
-    if (erro instanceof ErroPedido) redirect(`/checkout/${anuncioId}?erro=${erro.codigo}`);
+    if (erro instanceof ErroPedido || erro instanceof ErroCalendario) redirect(telaDeErro(erro.codigo));
     throw erro;
   }
   redirect(destino);

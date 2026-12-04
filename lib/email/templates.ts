@@ -2,6 +2,8 @@
 // `enviarEmail` só aceita um nome daqui com os dados certos (framework 05 §6).
 // Frentes seguintes acrescentam templates neste mapa.
 
+import { formatarCentavos, formatarDataIso } from '../formato.ts';
+
 export type EmailRenderizado = { assunto: string; html: string; texto: string };
 
 /** Escapa texto para HTML. Todo dado variável passa por aqui antes de entrar no HTML. */
@@ -68,6 +70,22 @@ export const templatesEmail = {
     renderizar(`Nova venda: pedido nº ${dados.pedidoId}`, [
       `Olá, ${dados.nome}. O pedido nº ${dados.pedidoId} de "${dados.titulo}" foi pago.`,
       `Valor da venda: ${dados.total}. Você recebe ${dados.liquido}, já descontada a taxa da plataforma.`,
+    ]),
+  // F4 calendario: reserva de aluguel paga (modelo genérico; o visual é da F5). Contrato fixado pelo PM:
+  // datas ISO `AAAA-MM-DD` como as colunas do pedido, total em centavos.
+  reserva_confirmada: (dados: {
+    nome: string;
+    pedidoId: number;
+    tituloAnuncio: string;
+    dataInicio: string;
+    dataFim: string;
+    noites: number;
+    totalCentavos: number;
+  }) =>
+    renderizar(`Reserva confirmada: ${dados.tituloAnuncio}`, [
+      `Olá, ${dados.nome}. Recebemos o pagamento do pedido nº ${dados.pedidoId}: sua reserva está confirmada.`,
+      `Entrada em ${formatarDataIso(dados.dataInicio)} e saída em ${formatarDataIso(dados.dataFim)} (${dados.noites} noite(s)). Total pago: ${formatarCentavos(dados.totalCentavos)}.`,
+      'Acompanhe seus pedidos na página Meus pedidos.',
     ]),
 } satisfies Record<string, (dados: never) => EmailRenderizado>;
 

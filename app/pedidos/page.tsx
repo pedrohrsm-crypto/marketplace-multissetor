@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { cancelarMeuPedido, pagarPedido } from '@/app/checkout/acoes';
 import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
 import { expirarPedidosVencidos, listarPedidosDoCliente, type StatusPedido } from '@/lib/dominio/pedidos.ts';
-import { formatarCentavos, formatarDataHora } from '@/lib/formato.ts';
+import { formatarCentavos, formatarDataHora, formatarDataIso } from '@/lib/formato.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
 
 export const metadata: Metadata = { title: 'Meus pedidos' };
@@ -67,8 +67,16 @@ export default async function PaginaPedidos({ searchParams }: PageProps<'/pedido
                   <dl className="dados">
                     <dt>Total</dt>
                     <dd>{formatarCentavos(pedido.subtotalCentavos)}</dd>
-                    <dt>Quantidade</dt>
+                    <dt>{pedido.unidade === 'noite' ? 'Noites' : 'Quantidade'}</dt>
                     <dd>{pedido.quantidade}</dd>
+                    {pedido.dataInicio && pedido.dataFim ? (
+                      <>
+                        <dt>Entrada</dt>
+                        <dd>{formatarDataIso(pedido.dataInicio)}</dd>
+                        <dt>Saída</dt>
+                        <dd>{formatarDataIso(pedido.dataFim)}</dd>
+                      </>
+                    ) : null}
                     <dt>Forma</dt>
                     <dd>{pedido.metodo === 'pix' ? 'Pix' : 'Cartão de crédito'}</dd>
                     <dt>Feito em</dt>

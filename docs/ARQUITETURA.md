@@ -180,5 +180,50 @@ simulado, só o dono do pedido), `/pedidos` (lista do cliente: pagar de novo, ca
   evento repetido → 200 sem reprocessar (`eventos_webhook` UNIQUE); status sempre consultado na fonte;
   valor divergente não paga; **500 em falha de banco ou da consulta** (nada fica gravado, o reenvio processa).
 
+## F4 · Calendário (aluguel por temporada, #4)
+
+> Atualizado em 2026-12-04 pela frente `front/calendario-aluguel`. Sem migration: usa `bloqueios_calendario` da 001.
+
+### Rotas
+| Rota | Quem | O que faz |
+|---|---|---|
+| `/anuncio/[id]/reservar` (`?mes=AAAA-MM&entrada=&saida=&erro=`) | cliente | Calendário mensal; escolhe entrada e saída por links (sem JavaScript no navegador), vê noites, total e a taxa (só informação) e confirma. Anúncio que não é aluguel aprovado → 404. |
+| `/anunciante/calendario` (`?anuncio=&mes=`) | anunciante | Calendário do próprio imóvel, formulário de bloquear/desbloquear datas e lista de ocupações. Outro papel → 403. |
+| `/checkout/[anuncioId]` | cliente | Para aluguel, redireciona para `/anuncio/[id]/reservar`. |
+
+A confirmação usa a Server Function `finalizarCompra` da F3: o formulário do calendário envia `entrada`/`saida`
+no lugar de `quantidade` (gancho explicado no PR); erro volta para a tela de reserva.
+
+### `lib/dominio/calendario.ts` — a única regra de disponibilidade
+- Intervalo `[entrada, saída)`: a noite da saída **não** é ocupada, então saída = entrada de outra reserva é permitido.
+  Sobreposição: `existente.início < novo.fim E existente.fim > novo.início`.
+- **O que ocupa uma noite** (`ocupacoesNoPeriodo`, a leitura única): bloqueio manual; reserva de pedido `pago`; reserva
+  de pedido que ainda `aceitaPagamento` (predicado de `pedidos.ts`: aguardando e dentro do prazo, ou sem prazo). Pedido `cancelado`/`expirado` (ou prazo vencido) libera
+  as datas pela própria leitura, sem apagar linha: não há data presa por um status que ninguém atualizou.
+- `validarPeriodo`: datas reais, mínimo 1 noite, máximo 30, entrada a partir de hoje (dia de Brasília), até 365 dias à frente.
+- `reservar(db, { anuncioId, inicio, fim, pedidoId })`: em `emTransacao` (`BEGIN IMMEDIATE`, ou savepoint dentro de
+  outra transação), confere o anúncio (aluguel aprovado) e as noites; `criarPedido` a chama na mesma transação do
+  `INSERT` do pedido, então pedido e reserva nascem juntos ou nenhum dos dois. Erro: `ErroCalendario` (`codigo`).
+- `disponibilidade(db, anuncioId, mes)` / `estadoDasNoites(db, anuncioId, inicio, fim)`: estado de cada noite
+  (`livre | passado | bloqueado | reservado | pendente`).
+- `bloquearPeriodo` / `desbloquearPeriodo`: só o dono do anúncio (conferido no domínio, além do `exigirPapel`). Desbloquear
+  recorta o bloqueio (sobram as pontas) e recusa período com reserva paga ou aguardando pagamento, ou com noite não bloqueada.
+- Datas puras (`dataValida`, `noitesEntre`, `somarDias`, `hojeEmBrasilia`…) moram aqui; `pedidos.ts` as importa.
+
+### Costuras com a F3
+- `criarPedido` (aluguel) chama `reservar` na mesma transação; `ErroCalendario` propaga ao chamador.
+- **Expiração:** não há faxina em rota de leitura. As datas voltam a ficar livres porque a leitura do calendário olha o
+  `expira_em` do pedido (`PRAZO_PAGAMENTO_MS`, 60 min); o status `expirado` segue o caminho da F3 (`/pedidos`).
+  Um prazo menor (30 min) contradiria o Pix do sandbox, que exige 30 min de vencimento.
+- **Aviso de pagamento tardio:** `aplicarPagamento` (webhook) consulta `datasSoDoPedido` antes de pagar um aluguel; se outra
+  reserva ocupou as datas depois do prazo, o desfecho é `pedido_encerrado` (pagamento fica `aprovado` em `pagamentos`, para
+  conciliação) e não nasce segunda reserva paga sobreposta.
+- `calcularSubtotal` (`pedidos.ts`) é a conta preço × quantidade, usada por `criarPedido` e pela tela de reserva.
+- `marcarPedidoPago` envia `reserva_confirmada` (`dataInicio`, `dataFim`, `noites`, `tituloAnuncio`, `totalCentavos`) ao cliente de aluguel, no lugar de `pedido_confirmado`.
+
+### Componente
+`components/CalendarioMensal.tsx` (servidor): tabela com cabeçalhos, cada dia com nome acessível ("5 de dezembro,
+reservado"), estado também por símbolo (não só cor), foco visível, navegação de mês por links. Só tokens existentes.
+
 ## Variáveis de ambiente
 Todas em `.env.example` com valor fictício. Sem nenhuma, `npm run dev` funciona (modo simulado).
