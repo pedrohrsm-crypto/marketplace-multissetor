@@ -16,7 +16,8 @@
     "e2e": "playwright test",
     "db:migrar": "node scripts/migrar.ts",
     "db:seed": "node scripts/seed.ts",
-    "db:reset": "node scripts/reset.ts"
+    "db:reset": "node scripts/reset.ts",
+    "capturas": "node scripts/capturas.ts"
   },
   "dependencies": {
     "next": "16.5.0",
