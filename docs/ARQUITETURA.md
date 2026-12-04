@@ -227,3 +227,30 @@ reservado"), estado também por símbolo (não só cor), foco visível, navegaç
 
 ## Variáveis de ambiente
 Todas em `.env.example` com valor fictício. Sem nenhuma, `npm run dev` funciona (modo simulado).
+
+## F5 · Painel do anunciante e e-mails (#5)
+
+> Atualizado em 2026-12-04 pela frente `front/painel-anunciante`.
+
+Rotas: `/anunciante` (só `anunciante`; sem sessão → `/entrar`, outro papel → 403) e `/dev/emails?para=` (filtro).
+
+### `lib/dominio/relatorios.ts` — só leitura, sem regra de taxa
+- `resumoMensal(db, anuncianteId, agora?)` — vendas pagas, bruto, taxa e líquido do mês corrente **em horário
+  de Brasília** (UTC−3 fixo), somando os valores gravados em cada pedido (`subtotal`, `taxa`, `liquido`):
+  mudar a taxa do setor depois não altera pedidos antigos. Também conta `aConciliar`.
+- `listarPedidosRecebidos(db, anuncianteId, filtro?, limite = 50)` — o recorte por `anuncios.anunciante_id`
+  mora na consulta. Filtro = status do pedido ou `a_conciliar` (`lerFiltroPedido` descarta valor desconhecido).
+- **Pagamento a conciliar:** pedido `cancelado`/`expirado` com `pagamentos.status = 'aprovado'` (o caso
+  `pedido_encerrado` do webhook). Aparece com etiqueta no painel e fica fora dos totais; estorno não existe no MVP.
+
+### E-mails (`lib/email/templates/`)
+- `layout.ts` — `montarEmail({ assunto, titulo, abertura, destaque?, detalhes?, fecho? })` gera HTML e texto da
+  mesma estrutura; tokens de cor com par claro/escuro dentro do próprio documento; `escaparHtml` mora aqui.
+- `anuncio.ts` (`anuncio_aprovado`, `anuncio_rejeitado` com motivo), `pedido.ts` (`pedido_confirmado`,
+  `nova_venda`), `reserva.ts` (`reserva_confirmada`).
+- `lib/email/templates.ts` mantém o mapa; o bloco "F5" espalha os modelos novos por cima dos genéricos de mesmo nome.
+- **Contrato com a F4 (fixado pelo PM em 04-Dez-2026):** `enviarEmail({ template: 'reserva_confirmada', dados:
+  { nome, pedidoId, tituloAnuncio, dataInicio, dataFim, noites, totalCentavos } })`; datas `AAAA-MM-DD` (colunas
+  `data_inicio`/`data_fim`) e total em centavos inteiros — o modelo formata para `dd/mm/aaaa` e reais.
+- `lib/email/caixa.ts` — `listarDestinatarios`, `listarEmailsDaCaixa(db, para)`; a prévia em `/dev/emails/[id]`
+  segue em `iframe sandbox=""`.

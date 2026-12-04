@@ -1,13 +1,18 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { listarEmails } from '@/lib/db/consultas.ts';
 import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
+import { listarDestinatarios, listarEmailsDaCaixa } from '@/lib/email/caixa.ts';
 import { formatarDataHora } from '@/lib/formato.ts';
 
 export const metadata: Metadata = { title: 'Caixa de saída de desenvolvimento' };
 
-export default async function PaginaEmails() {
-  const emails = listarEmails(await bancoDaRequisicao());
+export default async function PaginaEmails({ searchParams }: PageProps<'/dev/emails'>) {
+  const { para } = await searchParams;
+  const db = await bancoDaRequisicao();
+  const destinatarios = listarDestinatarios(db);
+  // Só vale um destinatário que existe na caixa; qualquer outro valor vira "todos".
+  const filtro = typeof para === 'string' && destinatarios.includes(para) ? para : null;
+  const emails = listarEmailsDaCaixa(db, filtro);
 
   return (
     <>
@@ -16,8 +21,23 @@ export default async function PaginaEmails() {
         Todo e-mail transacional do app é gravado aqui em vez de ser enviado. Nenhuma mensagem sai
         deste ambiente.
       </p>
+      <form method="get" action="/dev/emails" className="filtro">
+        <label htmlFor="filtro-para">Destinatário</label>
+        <select id="filtro-para" name="para" defaultValue={filtro ?? ''}>
+          <option value="">Todos</option>
+          {destinatarios.map((destinatario) => (
+            <option key={destinatario} value={destinatario}>
+              {destinatario}
+            </option>
+          ))}
+        </select>
+        <button type="submit" className="botao botao--secundario">
+          Filtrar
+        </button>
+        {filtro ? <Link href="/dev/emails">Limpar filtro</Link> : null}
+      </form>
       {emails.length === 0 ? (
-        <p>Nenhum e-mail na caixa de saída.</p>
+        <p>{filtro ? `Nenhum e-mail para ${filtro}.` : 'Nenhum e-mail na caixa de saída.'}</p>
       ) : (
         <div className="tabela-rolavel">
           <table className="tabela">
