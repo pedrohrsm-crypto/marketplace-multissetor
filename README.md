@@ -11,7 +11,7 @@ sem sobreposição, painel do anunciante e e-mails transacionais em caixa de sa�
 > enviado e nenhuma marca real é usada. Não há demonstração pública online (veja
 > [Hospedagem](#hospedagem)).
 
-![Jornada completa em 20 segundos: anunciante cria o anúncio, administrador aprova, cliente compra, serviço, reserva de aluguel e caixa de e-mails](docs/img/jornada.gif)
+![Jornada completa em cerca de 23 segundos: anunciante cria o anúncio, administrador aprova, cliente compra, serviço, reserva de aluguel e caixa de e-mails](docs/img/jornada.gif)
 
 *Jornada gravada por script (`npm run capturas`): anúncio → aprovação e taxa → compra com Pix →
 serviço com cartão → reserva de aluguel → painel do anunciante → e-mails.*
@@ -109,7 +109,7 @@ npm run build
 npm run e2e         # Playwright; sobe o app na porta 3100 (ou em PORT) com data/e2e.db
 ```
 
-Números medidos em 04-Dez-2026, na árvore desta frente a partir do commit `82213e0` (testes) e na `main` em `fa857cb` (CI):
+Números medidos em 04-Dez-2026, no commit `e7df67f` desta frente (lint, tipos, testes, build e e2e) e na `main` em `fa857cb` (CI, números da `main`):
 
 | O quê | Resultado | Como foi medido |
 |---|---|---|

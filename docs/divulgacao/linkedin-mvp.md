@@ -1,7 +1,7 @@
 # Rascunho do post — LinkedIn (marketplace multissetor)
 
 > Rascunho para o Pedro revisar e publicar. Sem dado pessoal; números medidos em 04-Dez-2026
-> (testes na árvore da F6 a partir de `82213e0`, CI na execução `47308164428` da `main`). Anexar o GIF `docs/img/jornada.gif`.
+> (testes no commit `e7df67f` da F6, CI na execução `47308164428` da `main`). Anexar o GIF `docs/img/jornada.gif`.
 
 ---
 
