@@ -254,3 +254,29 @@ Rotas: `/anunciante` (só `anunciante`; sem sessão → `/entrar`, outro papel �
   `data_inicio`/`data_fim`) e total em centavos inteiros — o modelo formata para `dd/mm/aaaa` e reais.
 - `lib/email/caixa.ts` — `listarDestinatarios`, `listarEmailsDaCaixa(db, para)`; a prévia em `/dev/emails/[id]`
   segue em `iframe sandbox=""`.
+
+## F8 · Demonstração somente leitura (#21)
+
+> Atualizado em 2026-12-04 pela frente `front/demo-somente-leitura`.
+
+Liga com `DEMO_SOMENTE_LEITURA=1` (só o valor exato `1`). Para hospedar as telas num disco só leitura.
+
+- `lib/demo.ts` — **a regra mora aqui.** `modoDemo()`, `recusarEscritaNaDemo()` (redirect para
+  `/demo-somente-leitura` no modo demo; nada fora dele) e `respostaRecusaDemo()` (403 para Route Handler).
+  Toda Server Function exportada de arquivo `'use server'` começa com `recusarEscritaNaDemo();`, exceto
+  `entrarComo`/`sair` (só cookie). `tests/demo.test.ts` varre `app/` e reprova a que faltar, e reprova
+  Route Handler com POST/PUT/PATCH/DELETE que não consulte `respostaRecusaDemo()`.
+- `lib/db/demo.ts` — `obterBancoDemo()`: SQLite `:memory:` por processo, migrations de
+  `process.cwd()/db/migrations` + seed, depois `PRAGMA query_only = ON`. Montagem síncrona (sem corrida).
+  `bancoDaRequisicao()` escolhe entre ele e `obterBanco()`. `DATABASE_PATH` é ignorado.
+- `lib/db/migracoes.ts` — `PASTA_MIGRACOES` sem `new URL(…, import.meta.url)` (o bundler tratava como
+  import e quebrava o build) e `readdirSync`/`readFileSync` com `turbopackIgnore` (sem isso o build
+  rastreia o projeto inteiro); `next.config.ts` inclui `db/migrations/*.sql` no rastreamento das rotas.
+- `lib/pagamentos/index.ts` — `modoPagamentos()` devolve `simulado` no modo demo.
+- `lib/sessao/assinatura.ts` — no modo demo, como em produção, `SESSION_SECRET` é obrigatório e o valor
+  de exemplo é recusado.
+- `app/pedidos/page.tsx` — não chama `expirarPedidosVencidos` no modo demo (escrita em rota de leitura).
+- `app/layout.tsx` — faixa `.faixa-demo` no lugar do aviso comum; `app/demo-somente-leitura/page.tsx`
+  (404 fora do modo demo).
+- e2e: projeto `demo` do Playwright, segundo servidor (mesmo build) na porta seguinte com
+  `DEMO_SOMENTE_LEITURA=1`, `PAGAMENTOS_MODO=mercadopago` e token fictício (devem ser ignorados).

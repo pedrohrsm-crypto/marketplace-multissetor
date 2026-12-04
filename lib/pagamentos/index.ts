@@ -1,11 +1,14 @@
 // Escolha do modo de pagamento pelo ambiente. Sem nenhuma variável: modo simulado.
 import { randomBytes } from 'node:crypto';
 import type { Banco } from '../db/index.ts';
+import { modoDemo } from '../demo.ts';
 import { criarProvedorMercadoPago } from './mercadopago.ts';
 import { criarProvedorSimulado } from './simulado.ts';
 import type { NomeProvedor, ProvedorPagamento } from './tipos.ts';
 
 export function modoPagamentos(): NomeProvedor {
+  // F8: a demo pública só paga no modo simulado; PAGAMENTOS_MODO e MP_ACCESS_TOKEN são ignorados.
+  if (modoDemo()) return 'simulado';
   const modo = process.env.PAGAMENTOS_MODO?.trim() || 'simulado';
   if (modo !== 'simulado' && modo !== 'mercadopago') {
     throw new Error(`PAGAMENTOS_MODO="${modo}" inválido: use "simulado" ou "mercadopago".`);

@@ -5,12 +5,14 @@ import { redirect } from 'next/navigation';
 import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
 import { bloquearPeriodo, desbloquearPeriodo, ErroCalendario, mesValido } from '@/lib/dominio/calendario.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
+import { recusarEscritaNaDemo } from '@/lib/demo.ts';
 
 function texto(valor: FormDataEntryValue | null): string {
   return typeof valor === 'string' ? valor : '';
 }
 
 export async function alterarBloqueio(anuncioId: number, formulario: FormData): Promise<void> {
+  recusarEscritaNaDemo();
   const { usuario } = await exigirPapel('anunciante');
   const db = await bancoDaRequisicao();
   const acao = texto(formulario.get('acao'));

@@ -1,0 +1,94 @@
+// F8 · App rodando com DEMO_SOMENTE_LEITURA=1 (projeto "demo" do playwright.config.ts, porta própria).
+// As telas de cada papel abrem com o seed; toda tentativa de gravar vai para a página de aviso;
+// nada é escrito em disco.
+import { existsSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { BANCO_PROIBIDO_DEMO } from './demo-constantes.ts';
+
+const MENSAGEM = 'Demonstração somente leitura — rode localmente para testar o fluxo completo';
+
+async function entrarComo(page: Page, nome: string) {
+  await page.goto('/entrar');
+  await page.getByRole('button', { name: `Entrar como ${nome}` }).click();
+  await expect(page.getByTestId('perfil-ativo')).toContainText(nome);
+}
+
+async function conferirFaixa(page: Page) {
+  await expect(page.getByTestId('faixa-demo')).toContainText('Demonstração somente leitura · dados fictícios');
+}
+
+test.describe('demonstração somente leitura', () => {
+  test('home e catálogo abrem com o seed e a faixa', async ({ page }) => {
+    await page.goto('/');
+    await conferirFaixa(page);
+    await expect(page.getByText('Marmita de frango com legumes').first()).toBeVisible();
+    await page.goto('/setor/aluguel');
+    await conferirFaixa(page);
+    await expect(page.getByText('Chalé na serra para 4 pessoas')).toBeVisible();
+  });
+
+  test('anunciante e administrador veem os próprios painéis', async ({ page }) => {
+    await entrarComo(page, 'Bruno da Cozinha');
+    await page.goto('/anunciante');
+    await conferirFaixa(page);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.goto('/anunciante/anuncios');
+    await expect(page.getByText('Kit sopa da semana')).toBeVisible();
+
+    await entrarComo(page, 'Ana Admin');
+    await page.goto('/admin/aprovacoes');
+    await conferirFaixa(page);
+    await expect(page.getByText('Kit sopa da semana')).toBeVisible();
+    await page.goto('/admin/taxas');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+
+  test('/dev/emails mostra a caixa de saída do seed', async ({ page }) => {
+    await page.goto('/dev/emails');
+    await conferirFaixa(page);
+    await expect(page.getByRole('link', { name: 'Boas-vindas, Elisa Cliente' })).toBeVisible();
+  });
+
+  test('comprar leva à mensagem de somente leitura e nada é gravado', async ({ page }) => {
+    await entrarComo(page, 'Elisa Cliente');
+    await page.goto('/setor/comida');
+    await page.getByRole('link', { name: 'Marmita de frango com legumes' }).first().click();
+    await page.getByRole('link', { name: 'Comprar' }).click();
+    await page.getByRole('spinbutton').fill('2');
+    await page.getByRole('radio', { name: 'Pix' }).check();
+    await page.getByRole('button', { name: 'Ir para o pagamento' }).click();
+
+    await expect(page).toHaveURL('/demo-somente-leitura');
+    await expect(page.getByText(MENSAGEM)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Como rodar localmente (README)' })).toHaveAttribute(
+      'href',
+      /github\.com\/pedrohrsm-crypto\/marketplace-multissetor#como-rodar$/,
+    );
+
+    await page.goto('/pedidos');
+    await expect(page.getByText('Você ainda não fez pedidos.')).toBeVisible();
+  });
+
+  test('administrador não muda a taxa', async ({ page }) => {
+    await entrarComo(page, 'Ana Admin');
+    await page.goto('/admin/taxas');
+    const campo = page.getByRole('spinbutton').first();
+    const antes = await campo.inputValue();
+    await campo.fill('2000');
+    await page.getByRole('button', { name: /Salvar/ }).first().click();
+    await expect(page).toHaveURL('/demo-somente-leitura');
+    await page.goto('/admin/taxas');
+    await expect(page.getByRole('spinbutton').first()).toHaveValue(antes);
+  });
+
+  test('webhook responde 403', async ({ request }) => {
+    const resposta = await request.post('/api/webhooks/pagamentos?data.id=sim_x&type=payment', {
+      data: { type: 'payment', data: { id: 'sim_x' } },
+    });
+    expect(resposta.status()).toBe(403);
+  });
+
+  test('nada foi escrito em DATABASE_PATH', () => {
+    expect(existsSync(BANCO_PROIBIDO_DEMO)).toBe(false);
+  });
+});

@@ -1,6 +1,7 @@
 // Assinatura e verificação do cookie de sessão de demonstração (HMAC-SHA256).
 // Módulo puro (sem Next): testável no Vitest e usado por lib/sessao/index.ts.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { modoDemo } from '../demo.ts';
 
 export const NOME_COOKIE_SESSAO = 'sessao_demo';
 /** Validade da sessão: 7 dias. */
@@ -68,8 +69,13 @@ export function verificarSessao(
 
 const globalComSegredo = globalThis as typeof globalThis & { __segredoSessaoDev?: string };
 
+/** Produção e modo demo (F8, publicado) exigem um `SESSION_SECRET` próprio, nunca o de exemplo. */
+function exigeSegredoProprio(): boolean {
+  return process.env.NODE_ENV === 'production' || modoDemo();
+}
+
 /**
- * Segredo do cookie. Em produção, `SESSION_SECRET` é obrigatório (mínimo 32 caracteres).
+ * Segredo do cookie. Em produção e no modo demo, `SESSION_SECRET` é obrigatório (mínimo 32 caracteres).
  * Fora de produção, sem a variável, usa um segredo aleatório do processo: as sessões
  * caem quando o servidor reinicia, o que é aceitável em desenvolvimento.
  */
@@ -79,13 +85,13 @@ export function obterSegredoSessao(): string {
     if (segredo.length < TAMANHO_MINIMO_SEGREDO) {
       throw new Error(`SESSION_SECRET precisa de pelo menos ${TAMANHO_MINIMO_SEGREDO} caracteres.`);
     }
-    if (process.env.NODE_ENV === 'production' && segredo === SEGREDO_DE_EXEMPLO) {
+    if (exigeSegredoProprio() && segredo === SEGREDO_DE_EXEMPLO) {
       throw new Error('SESSION_SECRET está com o valor de exemplo do .env.example: gere um segredo próprio.');
     }
     return segredo;
   }
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('SESSION_SECRET é obrigatório em produção (veja .env.example).');
+  if (exigeSegredoProprio()) {
+    throw new Error('SESSION_SECRET é obrigatório em produção e no modo demo (veja .env.example).');
   }
   globalComSegredo.__segredoSessaoDev ??= randomBytes(32).toString('base64url');
   return globalComSegredo.__segredoSessaoDev;

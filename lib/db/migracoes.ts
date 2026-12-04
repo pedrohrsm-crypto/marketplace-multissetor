@@ -1,11 +1,14 @@
 // Executor de migrations: aplica, em ordem, os arquivos db/migrations/NNN_nome.sql ainda não aplicados.
 // Cada migration roda numa transação própria e fica registrada na tabela `migracoes`.
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { emTransacao, inserir, type Banco } from './index.ts';
 
-export const PASTA_MIGRACOES = fileURLToPath(new URL('../../db/migrations/', import.meta.url));
+// Sem `new URL('…', import.meta.url)`: o bundler do Next trata esse padrão como import de arquivo e
+// quebra o build quando o app importa este módulo (modo demo, F8). Scripts e testes usam esta pasta;
+// o app passa a sua (lib/db/demo.ts).
+export const PASTA_MIGRACOES = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'db', 'migrations');
 
 const PADRAO_ARQUIVO = /^(\d{3})_([a-z0-9_]+)\.sql$/;
 
@@ -13,7 +16,8 @@ export type Migracao = { versao: number; nome: string; arquivo: string };
 
 /** Lista as migrations da pasta, conferindo nome e numeração contínua (001, 002, …). */
 export function listarMigracoes(pasta: string = PASTA_MIGRACOES): Migracao[] {
-  const arquivos = readdirSync(pasta)
+  // turbopackIgnore: sem isso o build rastreia o projeto inteiro; o next.config inclui só db/migrations/*.sql.
+  const arquivos = readdirSync(/*turbopackIgnore: true*/ pasta)
     .filter((arquivo) => arquivo.endsWith('.sql'))
     .sort();
   const migracoes = arquivos.map((arquivo) => {
@@ -51,7 +55,7 @@ export function aplicarMigracoes(db: Banco, pasta: string = PASTA_MIGRACOES): st
   const aplicadasAgora: string[] = [];
   for (const migracao of listarMigracoes(pasta)) {
     if (aplicadas.has(migracao.versao)) continue;
-    const sql = readFileSync(join(pasta, migracao.arquivo), 'utf8');
+    const sql = readFileSync(/*turbopackIgnore: true*/ join(pasta, migracao.arquivo), 'utf8');
     emTransacao(db, () => {
       db.exec(sql);
       inserir(
