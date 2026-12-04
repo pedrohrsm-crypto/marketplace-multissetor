@@ -14,7 +14,7 @@ sem sobreposição, painel do anunciante e e-mails transacionais em caixa de sa�
 ![Jornada completa em 20 segundos: anunciante cria o anúncio, administrador aprova, cliente compra, serviço, reserva de aluguel e caixa de e-mails](docs/img/jornada.gif)
 
 *Jornada gravada por script (`npm run capturas`): anúncio → aprovação e taxa → compra com Pix →
-serviço com cartão → reserva de aluguel → e-mails.*
+serviço com cartão → reserva de aluguel → painel do anunciante → e-mails.*
 
 ## O que o projeto resolve
 
@@ -45,7 +45,10 @@ Cada imagem tem versão clara e escura (o README escolhe pela preferência do se
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/pagamento-simulado-1280-escuro.png"><img alt="Tela neutra de pagamento simulado com Pix fictício" src="docs/img/pagamento-simulado-1280-claro.png"></picture><br><sub>Pagamento simulado (tela neutra, sem marca real)</sub></td>
 </tr>
 <tr>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/painel-anunciante-1280-escuro.png"><img alt="Painel do anunciante com vendas, taxa, líquido e pedidos recebidos" src="docs/img/painel-anunciante-1280-claro.png"></picture><br><sub>Painel do anunciante: totais por snapshot e pedidos recebidos</sub></td>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/reserva-calendario-1280-escuro.png"><img alt="Calendário de reserva com entrada, saída e total" src="docs/img/reserva-calendario-1280-claro.png"></picture><br><sub>Calendário de aluguel: entrada, saída e total</sub></td>
+</tr>
+<tr>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/emails-1280-escuro.png"><img alt="Caixa de saída de e-mails de desenvolvimento" src="docs/img/emails-1280-claro.png"></picture><br><sub>Caixa de saída de desenvolvimento (<code>/dev/emails</code>)</sub></td>
 </tr>
 </table>
@@ -57,7 +60,7 @@ Cada imagem tem versão clara e escura (o README escolhe pela preferência do se
 <td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/catalogo-comida-360-escuro.png"><img alt="Catálogo a 360 px" src="docs/img/catalogo-comida-360-claro.png"></picture></td>
 <td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/aprovacoes-360-escuro.png"><img alt="Fila de aprovação a 360 px" src="docs/img/aprovacoes-360-claro.png"></picture></td>
 <td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/reserva-calendario-360-escuro.png"><img alt="Calendário de reserva a 360 px" src="docs/img/reserva-calendario-360-claro.png"></picture></td>
-<td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/pedidos-360-escuro.png"><img alt="Lista de pedidos a 360 px" src="docs/img/pedidos-360-claro.png"></picture></td>
+<td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/painel-anunciante-360-escuro.png"><img alt="Painel do anunciante a 360 px" src="docs/img/painel-anunciante-360-claro.png"></picture></td>
 </tr>
 </table>
 
@@ -77,7 +80,7 @@ Perfis de demonstração (em `/entrar`, sem senha — escolha um e entre):
 | Perfil | Papel | O que testar |
 |---|---|---|
 | Elisa Cliente, Fábio Cliente | cliente | comprar, contratar, reservar, `/pedidos` |
-| Bruno da Cozinha, Carla Serviços, Diego Temporada | anunciante | criar anúncio, ver status, calendário do imóvel |
+| Bruno da Cozinha, Carla Serviços, Diego Temporada | anunciante | criar anúncio, `/anunciante` (painel), calendário do imóvel |
 | Ana Admin | administrador | `/admin/aprovacoes`, `/admin/taxas` |
 
 Outros endereços úteis: `/dev/emails` (e-mails gravados no banco) e `/pagamento/simulado/<id>`
@@ -106,18 +109,18 @@ npm run build
 npm run e2e         # Playwright; sobe o app na porta 3100 (ou em PORT) com data/e2e.db
 ```
 
-Números medidos em 04-Dez-2026, commit `1abf441` da branch desta frente (testes) e `04ec5c5` na `main` (CI):
+Números medidos em 04-Dez-2026, na árvore desta frente a partir do commit `82213e0` (testes) e na `main` em `fa857cb` (CI):
 
 | O quê | Resultado | Como foi medido |
 |---|---|---|
-| Testes unitários e de integração | **219 testes em 14 arquivos**, verdes | `npm test` |
-| Testes ponta a ponta | **32 testes** (a jornada completa é um deles), verdes | `npm run e2e` |
-| Rotas | **16 rotas** + `/_not-found`, todas dinâmicas | tabela de `npm run build` |
-| CI completo no GitHub Actions | **75 s** no total (60 s no job dos portões, com `npm ci`, lint, tipos, testes, build e e2e) | execução `47303989327` |
+| Testes unitários e de integração | **254 testes em 16 arquivos**, verdes | `npm test` |
+| Testes ponta a ponta | **39 testes** (a jornada completa é um deles), verdes | `npm run e2e` |
+| Rotas | **17 rotas** + `/_not-found`, todas dinâmicas | tabela de `npm run build` |
+| CI completo no GitHub Actions | **94 s** no total (79 s no job dos portões, com `npm ci`, lint, tipos, testes, build e e2e) | execução `47308164428` |
 
 A jornada completa (`e2e/jornada-completa.spec.ts`) cobre: anunciante cria anúncio → administrador
 aprova e muda a taxa → cliente compra com Pix → contrata serviço com cartão → reserva aluguel →
-webhook confirma → e-mails na caixa de saída, conferindo no banco o valor, a taxa e o líquido de
+webhook confirma → painel do anunciante mostra a venda com taxa e líquido → e-mails na caixa de saída, conferindo no banco o valor, a taxa e o líquido de
 cada pedido.
 
 ## Arquitetura

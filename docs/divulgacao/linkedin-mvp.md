@@ -1,7 +1,7 @@
 # Rascunho do post — LinkedIn (marketplace multissetor)
 
 > Rascunho para o Pedro revisar e publicar. Sem dado pessoal; números medidos em 04-Dez-2026
-> (testes no commit `1abf441`, CI na execução `47303989327` da `main`). Anexar o GIF `docs/img/jornada.gif`.
+> (testes na árvore da F6 a partir de `82213e0`, CI na execução `47308164428` da `main`). Anexar o GIF `docs/img/jornada.gif`.
 
 ---
 
@@ -11,6 +11,7 @@ O que tem dentro:
 • Anunciante cria, administrador aprova (rejeição exige motivo) e ajusta a taxa de cada setor.
 • Checkout com Pix e cartão em **modo simulado** (roda sem chave e sem conta) ou sandbox.
 • Calendário de reservas sem sobreposição: a noite da saída não é ocupada, então uma saída pode ser a entrada de outra pessoa.
+• Painel do anunciante com vendas, taxa e líquido do mês.
 • E-mails transacionais numa caixa de saída de desenvolvimento.
 
 Três decisões de que mais gostei:
@@ -18,7 +19,7 @@ Três decisões de que mais gostei:
 2️⃣ **Webhook de pagamento com assinatura HMAC, janela anti-replay e idempotência por id de evento**. Há teste de corrida: três avisos idênticos em paralelo viram um pagamento.
 3️⃣ **Adaptadores com modo simulado**: tudo roda do zero com `npm ci && npm run db:reset`, sem banco online.
 
-Os números: 219 testes unitários e de integração, 32 testes ponta a ponta (um deles percorre a jornada inteira e gera o GIF), e o CI completo — lint, tipos, testes, build e e2e — roda em cerca de 75 segundos.
+Os números: 254 testes unitários e de integração, 39 testes ponta a ponta (um deles percorre a jornada inteira e gera o GIF), e o CI completo — lint, tipos, testes, build e e2e — roda em cerca de 95 segundos.
 
 Fica de fora de propósito, e está listado no README: autenticação real, repasse ao anunciante, estorno, banco gerenciado e avaliações.
 

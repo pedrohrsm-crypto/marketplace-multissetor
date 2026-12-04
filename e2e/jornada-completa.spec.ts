@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 // A jornada inteira de ponta a ponta, na ordem que o README conta:
 // anunciante cria anúncio → admin aprova e ajusta a taxa → cliente compra comida (Pix) →
-// contrata serviço (cartão) → reserva aluguel → webhook confirma → /dev/emails.
+// contrata serviço (cartão) → reserva aluguel → webhook confirma → painel do anunciante → /dev/emails.
 // Roda depois de fundacao.spec.ts (ordem alfabética, 1 worker): aquele conta os e-mails do seed.
 // Usa só dados que as outras suítes não tocam (anúncio novo, "Pequenos reparos elétricos" e
 // "Apartamento a 200 m da praia"), e devolve a taxa de Comida ao valor do seed ao final.
@@ -63,7 +63,7 @@ function numeroDoPedido(cabecalho: string | null): number {
   return Number(/nº (\d+)/.exec(cabecalho ?? '')?.[1]);
 }
 
-test('jornada completa: anúncio → aprovação e taxa → comida (Pix) → serviço (cartão) → aluguel → webhook → e-mails', async ({
+test('jornada completa: anúncio → aprovação e taxa → comida (Pix) → serviço (cartão) → aluguel → webhook → painel → e-mails', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -140,7 +140,18 @@ test('jornada completa: anúncio → aprovação e taxa → comida (Pix) → ser
     await page.goto(`/anuncio/${apartamento}/reservar?mes=${mes}`);
     await expect(page.locator(`[data-dia="${dia(4)}"]`)).toHaveAccessibleName(/reservado/);
 
-    // 6. Os três pedidos geraram e-mails (cliente e anunciante) na caixa de saída de desenvolvimento.
+    // 6. Painel do anunciante: Bruno vê a venda de comida com os valores do snapshot (13%).
+    await entrarComo(page, 'Bruno da Cozinha');
+    await page.goto('/anunciante');
+    await expect(page.getByRole('heading', { level: 1, name: 'Painel do anunciante' })).toBeVisible();
+    const recebido = page.getByTestId(`pedido-recebido-${pedidoComida}`);
+    await expect(recebido.getByTestId('status-pedido-recebido')).toHaveText('Pago');
+    await expect(recebido).toContainText('83,80');
+    await expect(recebido).toContainText('10,89');
+    await expect(recebido).toContainText('72,91');
+    await expect(page.getByTestId('resumo-vendas')).not.toHaveText('0');
+
+    // 7. Os três pedidos geraram e-mails (cliente e anunciante) na caixa de saída de desenvolvimento.
     await page.goto('/dev/emails');
     await expect(page.getByRole('link', { name: `Anúncio aprovado: ${titulo}` })).toBeVisible();
     for (const numero of [pedidoComida, pedidoServico]) {

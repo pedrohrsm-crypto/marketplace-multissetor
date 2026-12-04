@@ -201,7 +201,13 @@ async function percorrerJornada(page: Page, passada: Passada): Promise<void> {
   const pedidoAluguel = await numeroDoPedido(page);
   await submeter(aprovarPagamento, pago(pedidoAluguel));
 
-  // 6. Caixa de saída de desenvolvimento.
+  // 6. Painel do anunciante: a venda de comida aparece com taxa e líquido.
+  await entrarComo(page, 'Bruno da Cozinha');
+  await page.goto('/anunciante');
+  await page.getByTestId(`pedido-recebido-${pedidoComida}`).waitFor();
+  await tirar('painel-anunciante');
+
+  // 7. Caixa de saída de desenvolvimento.
   await page.goto('/dev/emails');
   await tirar('emails');
 }
