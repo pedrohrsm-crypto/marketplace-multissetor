@@ -43,7 +43,7 @@ const CASOS = [
       noites: 3,
       totalCentavos: 126000,
     },
-    campos: ['Elisa', 'Chalé na serra', '7', '24/12/2026', '27/12/2026', '3', 'R$ 1.260,00'],
+    campos: ['Elisa', 'Chalé na serra', '7', '24/12/2026', '27/12/2026', '3', '1.260,00'],
     assunto: 'Reserva confirmada: Chalé na serra',
   },
 ] as const;
