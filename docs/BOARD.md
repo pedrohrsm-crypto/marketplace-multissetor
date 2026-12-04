@@ -31,10 +31,11 @@
 | F4 · calendario-aluguel (PR #17, 1 devolução: teste de concorrência e regra do prazo; revisão `aprovar`, CI verde) | 2026-12-04 | `624f69c` |
 | F5 · painel-anunciante (PR #16, 1 devolução: regra do prazo, mescla com a F4, testes de escape; revisão `aprovar`, CI verde) | 2026-12-04 | `eada271` |
 | F6 · readme-demo (PR #19, 2 devoluções de texto; revisão `aprovar`, CI verde) | 2026-12-04 | `b61e16d` |
+| F7 · checkout-360 (PR #20, issue #18, revisão `aprovar`, CI verde) | 2026-12-04 | `0f9460f` |
+| PR #15 (permissões) fechado por decisão do Pedro | 2026-12-04 | — |
 | **M3 · MVP pronto** (D7 cumprida; CI verde na `main`) | 2026-12-04 | `b61e16d` |
 
 ## Pendências conhecidas (fora do MVP)
 | Item | Issue |
 |---|---|
-| Rádios de forma de pagamento desalinhados no checkout a 360 px | #18 |
-| Permissões do projeto (aguarda confirmação do Pedro) | PR #15 |
+| Exceção dos rodapés de atribuição no `CLAUDE.md` (bloqueada pelo classificador da sessão; o Pedro edita) | — |
