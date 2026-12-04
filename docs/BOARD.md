@@ -1,13 +1,13 @@
 # Board — marketplace-multissetor
 
-> Único escritor: o PM. Atualizado em 2026-12-03 · Sprint atual: [2026-S49](sprints/2026-S49.md)
+> Único escritor: o PM. Atualizado em 2026-12-04 · Sprint atual: [2026-S49](sprints/2026-S49.md)
 > WIP de execução: **2** (D5). Ordem pelas dependências.
 
 | # | Frente | Issue | Depende de | Classe | Modelo | Coluna | Sessão | PR |
 |---|---|---|---|---|---|---|---|---|
 | F1 | fundacao | #1 | — | estrutural | Opus | Concluída (03-Dez) | arquivada | #11 |
-| F2 | catalogo-admin | #2 | F1 | padrão | Opus | Execução (03-Dez) | `session_016M95sb4iC9bVZ6xzzMgseG` | — |
-| F3 | checkout-pagamentos | #3 | F1 (usa `calcularTaxa` da F2) | padrão | Opus | Execução (03-Dez) | `session_016M95sffQcDN2WynhaBhssc` | — |
+| F2 | catalogo-admin | #2 | F1 | padrão | Opus | Concluída (04-Dez) | arquivada | #13 |
+| F3 | checkout-pagamentos | #3 | F1 (usa `calcularTaxa` da F2) | padrão | Opus | Integração — devolvido p/ mesclar a `main` (04-Dez) | `session_016M95sffQcDN2WynhaBhssc` | #14 |
 | F4 | calendario-aluguel | #4 | F1, F3 | padrão | Sonnet | Pronta | — | — |
 | F5 | painel-anunciante | #5 | F1, F2, F3 | padrão | Sonnet | Pronta | — | — |
 | F6 | readme-demo | #6 | F1–F5 | data-fixa | Sonnet | Pronta | — | — |
@@ -26,3 +26,4 @@
 |---|---|---|
 | M0 · base do repositório | 2026-12-03 | primeiro commit da `main` |
 | F1 · fundacao (PR #11, revisão `aprovar`, CI verde) | 2026-12-03 | `7a43393` |
+| F2 · catalogo-admin (PR #13, revisão `aprovar`, CI verde) | 2026-12-04 | `f6c0e29` |
