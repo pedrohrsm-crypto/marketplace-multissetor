@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { abrirBanco, emTransacao, exigirMudancas, obterBanco, VERSAO_SCHEMA } from '../lib/db/index.ts';
+import { abrirBanco, emTransacao, exigirMudancas, inserir, obterBanco, VERSAO_SCHEMA } from '../lib/db/index.ts';
 import { bancoMigrado, contar } from './ajuda.ts';
 
 describe('helpers de banco', () => {
@@ -12,6 +12,17 @@ describe('helpers de banco', () => {
     expect(() => exigirMudancas(resultado, 1, 'atualizar usuário')).toThrow(
       'atualizar usuário: esperava 1 linha(s) afetada(s), obteve 0.',
     );
+  });
+
+  it('inserir lança quando um INSERT OR IGNORE duplicado não grava nada (changes = 0)', () => {
+    const db = bancoMigrado();
+    const sql = "INSERT OR IGNORE INTO usuarios (nome, email, papel) VALUES ('U', :email, 'cliente')";
+    const id = inserir(db, sql, { email: 'repetido@exemplo.test' }, 'primeiro usuário');
+    expect(id).toBeGreaterThan(0);
+    expect(() => inserir(db, sql, { email: 'repetido@exemplo.test' }, 'usuário repetido')).toThrow(
+      'usuário repetido: esperava 1 linha(s) afetada(s), obteve 0.',
+    );
+    expect(contar(db, 'SELECT count(*) AS n FROM usuarios')).toBe(1);
   });
 
   it('emTransacao desfaz tudo quando a função lança', () => {

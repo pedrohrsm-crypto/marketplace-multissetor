@@ -1,9 +1,11 @@
 import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   assinarSessao,
   DURACAO_SESSAO_S,
   obterSegredoSessao,
+  SEGREDO_DE_EXEMPLO,
   verificarSessao,
 } from '../lib/sessao/assinatura.ts';
 
@@ -75,5 +77,24 @@ describe('cookie de sessão assinado', () => {
     expect(() => obterSegredoSessao()).toThrow(/32 caracteres/);
     vi.stubEnv('SESSION_SECRET', SEGREDO);
     expect(obterSegredoSessao()).toBe(SEGREDO);
+  });
+
+  it('em produção recusa o valor de exemplo do .env.example (também com espaços ao redor)', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('SESSION_SECRET', SEGREDO_DE_EXEMPLO);
+    expect(() => obterSegredoSessao()).toThrow(/valor de exemplo/);
+    vi.stubEnv('SESSION_SECRET', `  ${SEGREDO_DE_EXEMPLO}  `);
+    expect(() => obterSegredoSessao()).toThrow(/valor de exemplo/);
+  });
+
+  it('fora de produção aceita o valor de exemplo (desenvolvimento local)', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    vi.stubEnv('SESSION_SECRET', SEGREDO_DE_EXEMPLO);
+    expect(obterSegredoSessao()).toBe(SEGREDO_DE_EXEMPLO);
+  });
+
+  it('o valor de exemplo exportado é o mesmo do .env.example', () => {
+    const exemplo = readFileSync(new URL('../.env.example', import.meta.url), 'utf8');
+    expect(exemplo).toContain(`SESSION_SECRET=${SEGREDO_DE_EXEMPLO}`);
   });
 });

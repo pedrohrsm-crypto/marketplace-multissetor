@@ -14,3 +14,5 @@ data/*.db-*
 *.db-journal
 .DS_Store
 .vercel
+data/capturas-erro.png
+data/capturas-video/
