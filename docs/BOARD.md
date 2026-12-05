@@ -33,6 +33,8 @@
 | F6 · readme-demo (PR #19, 2 devoluções de texto; revisão `aprovar`, CI verde) | 2026-12-04 | `b61e16d` |
 | F7 · checkout-360 (PR #20, issue #18, revisão `aprovar`, CI verde) | 2026-12-04 | `0f9460f` |
 | PR #15 (permissões) fechado por decisão do Pedro | 2026-12-04 | — |
+| F8 · demo-somente-leitura (PR #22, issue #21, revisão `aprovar`, CI verde) | 2026-12-04 | `309855a` |
+| Demo pública na Vercel: https://marketplace-multissetor.vercel.app | 2026-12-05 | `309855a` |
 | **M3 · MVP pronto** (D7 cumprida; CI verde na `main`) | 2026-12-04 | `b61e16d` |
 
 ## Pendências conhecidas (fora do MVP)
