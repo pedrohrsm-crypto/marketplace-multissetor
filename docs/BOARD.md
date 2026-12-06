@@ -13,14 +13,14 @@
 | F6 | readme-demo | #6 (+ #12) | F1–F5 (começo antecipado) | data-fixa | Concluída (04-Dez) | arquivada | #19 |
 
 ## Redesign visual (ordem do Maestro, 06-Dez-2026)
-Aguardando o **guia visual** do Estúdio (paleta claro/escuro, fontes, escala, espaços, raios, componentes). Sem código visual antes dele.
+Guia visual do Estúdio recebido em 06-Dez (issue #23; vira `docs/GUIA-VISUAL.md` na V1).
 Regras de todas as frentes: mesmos fluxos, regras e dados; nenhum teste removido, pulado ou enfraquecido (e2e mudam só seletores e textos); contraste AA, foco visível, 360 px e 1280 px, claro e escuro; fontes locais via `next/font` (sem CDN); nenhuma imagem ou marca de terceiros.
 
 **Inventário (main `6abd16d`):** 17 páginas, 4 componentes, um `app/globals.css` com 1064 linhas e todos os tokens de cor/tamanho.
 
 | # | Frente | Telas e componentes | Depende de | Coluna |
 |---|---|---|---|---|
-| V1 | visual-base | tokens do guia em `globals.css`, fontes locais, `layout.tsx`, `Cabecalho` e navegação, faixa da demo, botões, campos, etiquetas (`EtiquetaStatus`); `/entrar`, `/demo-somente-leitura` | guia visual | Opções |
+| V1 | visual-base | tokens do guia em `globals.css`, fontes locais, `layout.tsx`, `Cabecalho` e navegação, faixa da demo, botões, campos, etiquetas (`EtiquetaStatus`); `/entrar`, `/demo-somente-leitura` | guia visual (#23) | Execução (#24, sessão criada 06-Dez) |
 | V2 | visual-vitrine | `/`, `/setor/[slug]`, `/anuncio/[id]`, `CartaoAnuncio` | V1 | Opções |
 | V3 | visual-compra | `/checkout/[anuncioId]`, `/pagamento/simulado/[id]`, `/anuncio/[id]/reservar`, `CalendarioMensal` (cliente), `/pedidos` | V1 | Opções |
 | V4 | visual-paineis | `/anunciante`, `/anunciante/anuncios`, `/anunciante/anuncios/novo`, `/anunciante/calendario`, `/admin/aprovacoes`, `/admin/taxas`, `/dev/emails`, `/dev/emails/[id]` | V1 | Opções |
