@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
+import { Estado } from '@/components/Estado';
 import { MENSAGEM_DEMO, modoDemo, URL_README_COMO_RODAR } from '@/lib/demo.ts';
 
 export const metadata: Metadata = { title: 'Demonstração somente leitura' };
@@ -12,8 +13,20 @@ export default async function PaginaDemoSomenteLeitura() {
   await connection();
   if (!modoDemo()) notFound();
   return (
-    <section className="demo-recusa" aria-labelledby="titulo-demo">
-      <h1 id="titulo-demo">Demonstração somente leitura</h1>
+    <Estado
+      titulo="Demonstração somente leitura"
+      nivel={1}
+      acao={
+        <>
+          <a href={URL_README_COMO_RODAR} className="botao">
+            Como rodar localmente (README)
+          </a>
+          <Link href="/" className="botao botao--secundario">
+            Voltar ao início
+          </Link>
+        </>
+      }
+    >
       <p role="alert" className="alerta">
         {MENSAGEM_DEMO}.
       </p>
@@ -22,9 +35,6 @@ export default async function PaginaDemoSomenteLeitura() {
         do seed, mas nada é gravado: criar anúncio, aprovar, mudar taxa, comprar, pagar, reservar e
         bloquear datas ficam para a versão local.
       </p>
-      <p>
-        <a href={URL_README_COMO_RODAR}>Como rodar localmente (README)</a> · <Link href="/">Voltar ao início</Link>
-      </p>
-    </section>
+    </Estado>
   );
 }
