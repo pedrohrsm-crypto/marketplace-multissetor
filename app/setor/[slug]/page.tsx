@@ -41,7 +41,7 @@ export default async function PaginaSetor({ params, searchParams }: PageProps<'/
       </nav>
       <div className="setor__cabecalho">
         <h1>{setor.nome}</h1>
-        <span className="suave">Taxa da plataforma: {formatarBps(setor.taxaBps)}</span>
+        <span className="suave">Taxa vigente da plataforma: {formatarBps(setor.taxaBps)}</span>
       </div>
       <form role="search" className="busca" action={`/setor/${slug}`}>
         <label htmlFor="busca-q" className="campo__rotulo">
