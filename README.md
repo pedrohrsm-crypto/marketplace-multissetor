@@ -218,8 +218,8 @@ recomeça do seed a cada instância.
 
 **https://marketplace-multissetor.vercel.app** — modo **somente leitura** (`DEMO_SOMENTE_LEITURA=1`),
 com uma faixa "Demonstração somente leitura · dados fictícios" em todas as páginas. Como ela é somente
-leitura, mostra as taxas do seed (Comida 12%, Serviços 15%, Aluguel 10%), sem o ajuste da jornada que
-leva Comida a 13% nos prints.
+leitura, a demo já nasce com Comida a 13%, como fica depois do ajuste da jornada, e com Serviços a 15% e
+Aluguel a 10%.
 
 | Dá para fazer | Fica para a versão local |
 |---|---|

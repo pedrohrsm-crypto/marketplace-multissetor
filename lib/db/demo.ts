@@ -6,6 +6,13 @@ import { join } from 'node:path';
 import { abrirBanco, VERSAO_SCHEMA, versaoDoSchema, type Banco } from './index.ts';
 import { aplicarMigracoes } from './migracoes.ts';
 import { semear } from './seed.ts';
+import { atualizarTaxaSetor } from '../dominio/taxa.ts';
+
+/**
+ * Taxa de Comida com que a demo pública nasce: a mesma que a jornada do README deixa depois do ajuste
+ * do administrador (1200 → 1300 bps). Mora só aqui; o README ("Demonstração online") e o post citam 13%.
+ */
+export const TAXA_COMIDA_DEMO_BPS = 1300;
 
 const globalComDemo = globalThis as typeof globalThis & { __bancoDemo?: Banco };
 
@@ -24,6 +31,10 @@ export function montarBancoDemo(pasta: string = pastaMigracoesDemo()): Banco {
       throw new Error(`Banco da demo na versão ${versao}, o código espera ${VERSAO_SCHEMA}.`);
     }
     semear(db);
+    // Mesmo ajuste da jornada, pela regra de domínio, feito pelo administrador do seed (achado por papel).
+    const admin = db.prepare("SELECT id FROM usuarios WHERE papel = 'admin' ORDER BY id LIMIT 1").get();
+    if (typeof admin?.id !== 'number') throw new Error('Seed da demo sem administrador.');
+    atualizarTaxaSetor(db, { setor: 'comida', taxaBps: TAXA_COMIDA_DEMO_BPS, adminId: admin.id });
     db.exec('PRAGMA query_only = ON;');
   } catch (erro) {
     db.close();
