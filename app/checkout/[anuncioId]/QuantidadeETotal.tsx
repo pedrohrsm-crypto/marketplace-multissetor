@@ -1,21 +1,21 @@
 'use client';
-// Campo de quantidade e tabela de valores do checkout. O total mostrado aqui é só apresentação
-// (preço × quantidade do campo); o valor cobrado é recalculado no servidor por `calcularSubtotal`
-// ao criar o pedido, e a tela de pagamento mostra o total gravado.
+// Campo de quantidade e tabela de valores do checkout. O total mostrado aqui é só exibição, com as
+// MESMAS regras do servidor (`valores-pedido.ts`, módulo puro); o valor cobrado é recalculado no
+// servidor ao criar o pedido, e a tela de pagamento mostra o total gravado.
 import { useEffect, useId, useRef, useState } from 'react';
-import { formatarCentavos } from '@/lib/formato.ts';
+import { Dinheiro } from '@/components/Dinheiro';
+import { calcularSubtotal, QUANTIDADE_MAXIMA, quantidadeValida } from '@/lib/dominio/valores-pedido.ts';
 
 type Props = {
   precoCentavos: number;
   /** "por item", "por hora"… */
   unidade: string;
   rotuloQuantidade: string;
-  maximo: number;
   /** Mensagem de erro de quantidade vinda do servidor, mostrada junto do campo. */
   erro: string | null;
 };
 
-export function QuantidadeETotal({ precoCentavos, unidade, rotuloQuantidade, maximo, erro }: Props) {
+export function QuantidadeETotal({ precoCentavos, unidade, rotuloQuantidade, erro }: Props) {
   const [texto, setTexto] = useState('1');
   const campo = useRef<HTMLInputElement>(null);
   // Campo não controlado: o que a pessoa digitou antes da hidratação não é sobrescrito; aqui só se lê.
@@ -25,8 +25,8 @@ export function QuantidadeETotal({ precoCentavos, unidade, rotuloQuantidade, max
   const id = useId();
   const idErro = `${id}-erro`;
   const quantidade = Number(texto);
-  const valida = Number.isSafeInteger(quantidade) && quantidade >= 1 && quantidade <= maximo;
-  const total = valida ? precoCentavos * quantidade : null;
+  const valida = quantidadeValida(quantidade);
+  const total = valida ? calcularSubtotal(precoCentavos, quantidade) : null;
 
   return (
     <>
@@ -39,7 +39,7 @@ export function QuantidadeETotal({ precoCentavos, unidade, rotuloQuantidade, max
           type="number"
           name="quantidade"
           min={1}
-          max={maximo}
+          max={QUANTIDADE_MAXIMA}
           ref={campo}
           defaultValue={1}
           onInput={(evento) => setTexto(evento.currentTarget.value)}
@@ -59,7 +59,7 @@ export function QuantidadeETotal({ precoCentavos, unidade, rotuloQuantidade, max
         <div>
           <dt>Preço {unidade}</dt>
           <dd>
-            <span className="dinheiro">{formatarCentavos(precoCentavos)}</span>
+            <Dinheiro centavos={precoCentavos} />
           </dd>
         </div>
         <div>
@@ -72,7 +72,7 @@ export function QuantidadeETotal({ precoCentavos, unidade, rotuloQuantidade, max
             {total === null ? (
               <span className="suave">Escolha uma quantidade</span>
             ) : (
-              <span className="dinheiro dinheiro--total">{formatarCentavos(total)}</span>
+              <Dinheiro centavos={total} tamanho="total" />
             )}
           </dd>
         </div>

@@ -134,6 +134,27 @@ test.describe('calendário do aluguel', () => {
     await expect(page.locator(`[data-dia="${dia(10)}"]`)).toHaveAttribute('data-meio', 'entrada');
     await expect(page.locator(`[data-dia="${dia(15)}"]`)).toHaveAttribute('data-meio', 'saida');
     expect(await page.locator(`[data-dia="${dia(12)}"]`).getAttribute('data-meio')).toBeNull();
+
+    // O desenho, não só o atributo: a metade de cima (triângulo) tem o visual da noite anterior.
+    const metade = virada.locator('.calendario__manha');
+    await expect(metade).toHaveCount(1);
+    await expect(metade).toHaveClass(/calendario__dia--reservado/);
+    const desenho = await metade.evaluate((el) => {
+      const estilo = getComputedStyle(el);
+      const caixa = el.getBoundingClientRect();
+      const dia = el.parentElement!.getBoundingClientRect();
+      return {
+        recorte: estilo.clipPath,
+        fundo: estilo.backgroundColor,
+        fundoDoDia: getComputedStyle(el.parentElement!).backgroundColor,
+        cobre: caixa.width >= dia.width - 2 && caixa.height >= dia.height - 2,
+      };
+    });
+    expect(desenho.recorte, 'metade recortada na diagonal').toContain('polygon');
+    expect(desenho.cobre, 'a metade ocupa a caixa do dia antes do recorte').toBe(true);
+    expect(desenho.fundo, 'a metade tem a cor da noite anterior, não a do dia').not.toBe(desenho.fundoDoDia);
+    await expect(page.locator(`[data-dia="${dia(10)}"] .calendario__manha`)).toHaveClass(/calendario__dia--livre/);
+    await expect(page.locator(`[data-dia="${dia(12)}"] .calendario__manha`)).toHaveCount(0);
   });
 });
 

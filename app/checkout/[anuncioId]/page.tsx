@@ -69,7 +69,6 @@ export default async function PaginaCheckout({ params, searchParams }: PageProps
             precoCentavos={oferta.precoCentavos}
             unidade={rotuloUnidade(oferta.unidade)}
             rotuloQuantidade={rotuloQuantidade[oferta.unidade]}
-            maximo={QUANTIDADE_MAXIMA}
             erro={erroQuantidade}
           />
           <fieldset className="campo" aria-describedby={erroMetodo ? 'erro-metodo' : undefined}>

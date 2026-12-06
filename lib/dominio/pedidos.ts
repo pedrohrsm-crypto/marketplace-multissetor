@@ -6,6 +6,11 @@ import { enviarEmail } from '../email/index.ts';
 import { formatarCentavos } from '../formato.ts';
 import { dataValida, noitesEntre, reservar } from './calendario.ts';
 import { calcularTaxa } from './taxa.ts';
+import { calcularSubtotal, ErroPedido, QUANTIDADE_MAXIMA, quantidadeValida } from './valores-pedido.ts';
+
+// Regras puras de valor (subtotal, quantidade e erro) moram em valores-pedido.ts; reexportadas aqui.
+export { calcularSubtotal, ErroPedido, QUANTIDADE_MAXIMA, quantidadeValida };
+export type { CodigoErroPedido } from './valores-pedido.ts';
 
 export const STATUS_PEDIDO = ['aguardando_pagamento', 'pago', 'cancelado', 'expirado'] as const;
 export type StatusPedido = (typeof STATUS_PEDIDO)[number];
@@ -26,26 +31,6 @@ const TRANSICOES: Record<StatusPedido, readonly StatusPedido[]> = {
  * emissão; com 60 min, a primeira cobrança sempre cabe (a regra fica em `lib/pagamentos/mercadopago.ts`).
  */
 export const PRAZO_PAGAMENTO_MS = 60 * 60 * 1000;
-export const QUANTIDADE_MAXIMA = 20;
-
-export type CodigoErroPedido =
-  | 'anuncio_indisponivel'
-  | 'cliente_invalido'
-  | 'quantidade_invalida'
-  | 'datas_invalidas'
-  | 'metodo_invalido'
-  | 'pedido_inexistente'
-  | 'nao_e_dono'
-  | 'transicao_invalida';
-
-export class ErroPedido extends Error {
-  readonly codigo: CodigoErroPedido;
-  constructor(codigo: CodigoErroPedido, mensagem: string) {
-    super(mensagem);
-    this.name = 'ErroPedido';
-    this.codigo = codigo;
-  }
-}
 
 export function podeTransicionar(de: StatusPedido, para: StatusPedido): boolean {
   return TRANSICOES[de].includes(para);
@@ -165,15 +150,6 @@ export type EntradaPedido = {
   dataFim?: string;
 };
 
-/** Subtotal = preço × quantidade (itens, horas ou noites), em centavos inteiros. A tela de reserva usa a mesma conta. */
-export function calcularSubtotal(precoCentavos: number, quantidade: number): number {
-  const subtotal = precoCentavos * quantidade;
-  if (!Number.isSafeInteger(subtotal)) {
-    throw new ErroPedido('quantidade_invalida', 'Valor do pedido fora do limite.');
-  }
-  return subtotal;
-}
-
 /**
  * Cria o pedido em `aguardando_pagamento`. Só anúncio aprovado; só perfil cliente.
  * Calcula subtotal, faz o snapshot de `taxa_bps` do setor e grava taxa e líquido.
@@ -218,7 +194,7 @@ export function criarPedido(db: Banco, entrada: EntradaPedido, agora: Date = new
         throw new ErroPedido('datas_invalidas', 'Datas só valem para aluguel por temporada.');
       }
       quantidade = entrada.quantidade ?? 1;
-      if (!Number.isSafeInteger(quantidade) || quantidade < 1 || quantidade > QUANTIDADE_MAXIMA) {
+      if (!quantidadeValida(quantidade)) {
         throw new ErroPedido('quantidade_invalida', `Quantidade entre 1 e ${QUANTIDADE_MAXIMA}.`);
       }
     }
