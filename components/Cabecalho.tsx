@@ -5,7 +5,7 @@ import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
 import { rotuloPapel } from '@/lib/formato.ts';
 import { obterSessao } from '@/lib/sessao/index.ts';
 import { GavetaNavegacao } from './GavetaNavegacao';
-import { PilulaSetor } from './PilulaSetor';
+import { NavSetores } from './NavSetores';
 
 /** Links de cada perfil (mesmos destinos de antes do redesign). */
 const LINKS_DO_PAPEL = {
@@ -41,13 +41,7 @@ export async function Cabecalho() {
         )}
         <GavetaNavegacao>
           <nav aria-label="Navegação principal" className="navegacao">
-            <ul className="navegacao navegacao--setores">
-              {setores.map((setor) => (
-                <li key={setor.slug}>
-                  <PilulaSetor setor={setor.slug} rotulo={setor.nome} href={`/setor/${setor.slug}`} />
-                </li>
-              ))}
-            </ul>
+            <NavSetores setores={setores} />
             {linksPapel.length > 0 ? (
               <ul className="navegacao navegacao--papel">
                 {linksPapel.map((link) => (
