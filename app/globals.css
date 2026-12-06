@@ -103,7 +103,7 @@
 
     --cor-fundo: #14161f;
     --cor-superficie: #1e2130;
-    --cor-superficie-alt: #262840;
+    --cor-superficie-alt: #2a2d3e;
     --cor-texto: #f5f1e8;
     --cor-texto-suave: #b4bac8;
     --cor-borda: #2c3042;
@@ -173,6 +173,13 @@ p {
   font-weight: 400;
 }
 
+/* Plus Jakarta Sans vem até 600: negrito de texto é 600, sem negrito sintético. */
+strong,
+b,
+th {
+  font-weight: 600;
+}
+
 h1,
 h2,
 h3 {
@@ -200,12 +207,12 @@ h3 {
 
 a {
   color: var(--cor-primaria);
-  text-underline-offset: 0.15em;
-  text-decoration-thickness: 0.0625em;
+  text-underline-offset: 0.15rem;
+  text-decoration-thickness: 0.0625rem;
 }
 
 a:hover {
-  text-decoration-thickness: 0.125em;
+  text-decoration-thickness: 0.125rem;
 }
 
 :focus-visible {
@@ -395,13 +402,14 @@ input[type='checkbox'] {
   font-family: var(--fonte-titulo);
   font-weight: 800;
   font-size: var(--texto-medio);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.0125rem;
   line-height: 1.1;
   color: var(--cor-texto);
   text-decoration: none;
 }
 
-.cabecalho .gaveta__botao {
+.cabecalho .gaveta__botao,
+.cabecalho .so-celular {
   display: none;
   padding-inline: var(--espaco-3);
 }
@@ -502,7 +510,8 @@ input[type='checkbox'] {
     font-size: var(--texto-base);
   }
 
-  .cabecalho .gaveta__botao {
+  .cabecalho .gaveta__botao,
+  .cabecalho .so-celular {
     display: inline-flex;
   }
 
@@ -637,7 +646,7 @@ a.pilula-setor:hover::before {
 
 a.pilula-setor[aria-current='page'] {
   text-decoration: underline;
-  text-underline-offset: 0.2em;
+  text-underline-offset: 0.2rem;
 }
 
 .pilula-setor--comida {
@@ -858,7 +867,7 @@ a.pilula-setor[aria-current='page'] {
   height: var(--altura-placeholder);
   display: grid;
   place-items: center;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cartao__imagem--comida {
@@ -891,10 +900,6 @@ a.pilula-setor[aria-current='page'] {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.tabela-rolavel {
-  overflow-x: auto;
 }
 
 .previa-email {
@@ -1102,7 +1107,7 @@ a.pilula-setor[aria-current='page'] {
   height: calc(var(--altura-placeholder) * 2);
   display: grid;
   place-items: center;
-  font-weight: 700;
+  font-weight: 600;
   font-size: var(--texto-medio);
   border-radius: var(--raio);
 }
@@ -1406,7 +1411,7 @@ a.calendario__dia:hover {
 .resumo dd {
   margin: 0;
   font-size: var(--texto-medio);
-  font-weight: 700;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 

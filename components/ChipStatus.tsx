@@ -27,7 +27,7 @@ export function ChipStatus({ status, rotulo, testId }: Props) {
   const { rotulo: padrao, Icone } = CHIPS[status];
   return (
     <span className={`etiqueta etiqueta--${status}`} data-testid={testId}>
-      <Icone size={16} strokeWidth={2} aria-hidden="true" focusable="false" />
+      <Icone size="1rem" strokeWidth={2} aria-hidden="true" focusable="false" />
       {rotulo ?? padrao}
     </span>
   );

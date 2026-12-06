@@ -33,6 +33,12 @@ export async function Cabecalho() {
         <Link href="/" className="marca">
           Marketplace Multissetor
         </Link>
+        {/* No celular, quem não entrou vê o "Entrar" sem abrir a gaveta (a conta fica à direita). */}
+        {sessao ? null : (
+          <Link href="/entrar" className="botao so-celular">
+            Entrar
+          </Link>
+        )}
         <GavetaNavegacao>
           <nav aria-label="Navegação principal" className="navegacao">
             <ul className="navegacao navegacao--setores">

@@ -24,7 +24,7 @@ export function PilulaSetor({ setor, rotulo, href, atual }: Props) {
   const classe = `pilula-setor pilula-setor--${setor}`;
   const conteudo = (
     <>
-      <Icone size={16} strokeWidth={2} aria-hidden="true" focusable="false" />
+      <Icone size="1rem" strokeWidth={2} aria-hidden="true" focusable="false" />
       <span>{rotulo}</span>
     </>
   );

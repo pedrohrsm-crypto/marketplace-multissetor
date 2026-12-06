@@ -20,7 +20,7 @@ export function Estado({ tipo = 'vazio', titulo, nivel = 2, children, acao }: Pr
   return (
     <section className={`estado estado--${tipo}`} aria-labelledby={idTitulo}>
       <span className="estado__icone">
-        <Icone size={24} strokeWidth={2} aria-hidden="true" focusable="false" />
+        <Icone size="1.5rem" strokeWidth={2} aria-hidden="true" focusable="false" />
       </span>
       <Titulo id={idTitulo}>{titulo}</Titulo>
       {children}

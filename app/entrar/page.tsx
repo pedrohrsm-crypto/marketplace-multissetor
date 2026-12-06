@@ -45,7 +45,7 @@ export default async function PaginaEntrar({ searchParams }: PageProps<'/entrar'
           return (
             <section key={papel} className="perfis__grupo" aria-labelledby={`papel-${papel}`}>
               <h2 id={`papel-${papel}`}>
-                <Icone size={24} strokeWidth={2} aria-hidden="true" focusable="false" />
+                <Icone size="1.5rem" strokeWidth={2} aria-hidden="true" focusable="false" />
                 {rotuloPapel(papel)}
               </h2>
               <p className="suave">{descricaoPapel[papel]}</p>
