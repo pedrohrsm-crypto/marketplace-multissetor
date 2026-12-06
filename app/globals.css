@@ -917,9 +917,15 @@ a.pilula-setor[aria-current='page'] {
 }
 
 .cartao__pilula {
+  max-width: calc(100% - 2 * var(--espaco-2));
   position: absolute;
   top: var(--espaco-2);
   left: var(--espaco-2);
+}
+
+.cartao__pilula .pilula-setor {
+  max-width: 100%;
+  white-space: normal;
 }
 
 /* Cor do setor no fundo e no traço da ilustração (par claro/escuro vem dos tokens). */
@@ -1030,7 +1036,7 @@ a.pilula-setor[aria-current='page'] {
   inset: 0;
 }
 
-.cartao:focus-within {
+.cartao:has(.cartao__link:focus-visible) {
   outline: var(--foco-largura) solid var(--cor-foco);
   outline-offset: var(--foco-largura);
 }

@@ -50,7 +50,7 @@ test.describe('catálogo por setor', () => {
   test('anúncio a 360 px: a ação principal cabe na primeira tela', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto('/setor/comida');
-    await page.getByTestId('catalogo').getByRole('link').first().click();
+    await page.getByTestId('catalogo').getByRole('link', { name: 'Lasanha de berinjela' }).click();
     const acao = page.getByRole('link', { name: 'Comprar' });
     await expect(acao).toBeInViewport({ ratio: 1 });
   });
