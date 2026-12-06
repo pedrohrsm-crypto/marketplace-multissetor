@@ -1,11 +1,7 @@
 import type { StatusAnuncio } from '@/lib/dominio/anuncios.ts';
+import { ChipStatus } from './ChipStatus';
 
-const rotulos: Record<StatusAnuncio, string> = {
-  pendente: 'Pendente',
-  aprovado: 'Aprovado',
-  rejeitado: 'Rejeitado',
-};
-
+/** Status do anúncio. O visual (ícone + palavra) mora em ChipStatus. */
 export function EtiquetaStatus({ status }: { status: StatusAnuncio }) {
-  return <span className={`etiqueta etiqueta--${status}`}>{rotulos[status]}</span>;
+  return <ChipStatus status={status} />;
 }

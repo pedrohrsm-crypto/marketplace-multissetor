@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Cabecalho } from '@/components/Cabecalho';
+import { fonteCorpo, fonteMono, fonteTitulo } from '@/app/fonts/fontes';
 import { modoDemo, URL_README_COMO_RODAR } from '@/lib/demo.ts';
 import './globals.css';
 
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" className={`${fonteTitulo.variable} ${fonteCorpo.variable} ${fonteMono.variable}`}>
       <body>
         {modoDemo() ? (
           <p className="faixa-demo" data-testid="faixa-demo">
