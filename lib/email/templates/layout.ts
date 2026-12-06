@@ -75,6 +75,7 @@ function regrasDeCor(c: { [K in keyof typeof CLARO]: string }): string {
     `.pilula--comida{background:${c.comida}}`,
     `.pilula--servicos{background:${c.servicos}}`,
     `.pilula--aluguel{background:${c.aluguel}}`,
+    `.destaque--ok::before{content:'✓ '}`,
     `.destaque--ok{background:${c.okFundo};color:${c.ok}}`,
     `.destaque--aviso{background:${c.avisoFundo};color:${c.aviso}}`,
     `.destaque--erro{background:${c.erroFundo};color:${c.erro}}`,

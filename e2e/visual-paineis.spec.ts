@@ -174,8 +174,13 @@ test.describe('painel do anunciante', () => {
     const rejeitado = page.getByTestId(/^meu-anuncio-/).filter({ hasText: 'Serviço sem descrição clara' });
     await expect(rejeitado.locator('.etiqueta--rejeitado')).toContainText('Rejeitado');
     await expect(rejeitado).toContainText('Descrição insuficiente');
-    const pendente = page.getByTestId(/^meu-anuncio-/).locator('.etiqueta--pendente').first();
-    if ((await pendente.count()) > 0) await expect(pendente).toContainText('Pendente de aprovação');
+
+    // O seed tem "Kit sopa da semana", pendente, do Bruno.
+    await entrarComo(page, 'Bruno da Cozinha');
+    await page.goto('/anunciante/anuncios');
+    const pendente = page.getByTestId(/^meu-anuncio-/).filter({ hasText: 'Kit sopa da semana' }).locator('.etiqueta--pendente');
+    await expect(pendente).toContainText('Pendente de aprovação');
+    await expect(pendente.locator('svg')).toHaveCount(1);
   });
 });
 
