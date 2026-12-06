@@ -192,11 +192,6 @@ async function percorrerJornada(page: Page, passada: Passada): Promise<void> {
     page.getByTestId(`pedido-${pedido}`).getByTestId('status-pedido').filter({ hasText: 'Pago' });
   const aprovarPagamento = page.getByRole('button', { name: 'Aprovar pagamento' });
 
-  await page.goto('/');
-  await tirar('inicio');
-  await page.goto('/setor/comida');
-  await tirar('catalogo-comida');
-
   // 1. Anunciante cria o anúncio.
   await entrarComo(page, 'Bruno da Cozinha');
   await page.goto('/anunciante/anuncios/novo');
@@ -227,6 +222,13 @@ async function percorrerJornada(page: Page, passada: Passada): Promise<void> {
     throw new Error(`taxas: a tela mostra ${taxaNaTela} para Comida, esperado ${CONTA_REFERENCIA.percentual}`);
   }
   await tirar('taxas');
+
+  // A vitrine mostra a taxa vigente: por isso estes dois prints saem depois do ajuste (Comida a 13%), e não no
+  // começo da jornada, quando o seed ainda vale (12%). A checagem `vigentes` confere cada percentual da tela.
+  await page.goto('/');
+  await tirar('inicio');
+  await page.goto('/setor/comida');
+  await tirar('catalogo-comida');
 
   // 3. Cliente compra comida com Pix; o pagamento simulado dispara o webhook.
   await entrarComo(page, 'Elisa Cliente');

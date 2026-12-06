@@ -156,7 +156,7 @@ test.describe('taxas por setor', () => {
       await expect(page.getByTestId('taxa-comida')).toContainText('12,5%');
       await expect(page.getByTestId('taxa-comida')).toContainText('por Ana Admin');
       await page.goto('/');
-      await expect(page.getByTestId('setor-comida')).toContainText('Taxa da plataforma: 12,5%');
+      await expect(page.getByTestId('setor-comida')).toContainText('Taxa vigente da plataforma: 12,5%');
 
       // Acima de 3000: o servidor recusa (validação do navegador desligada).
       await page.goto('/admin/taxas');
@@ -169,6 +169,32 @@ test.describe('taxas por setor', () => {
       await page.goto('/admin/taxas');
       await salvar('1200');
       await expect(page.getByTestId('taxa-comida')).toContainText('12%');
+    }
+  });
+});
+
+test.describe('taxa vigente na vitrine', () => {
+  // Guarda: a taxa exibida vem do banco (a vigente), nunca de um valor fixo. O catálogo e a
+  // página inicial precisam mostrar o valor que o administrador acabou de salvar.
+  test('depois que o administrador muda a taxa de Comida, / e /setor/comida mostram o valor novo', async ({ page }) => {
+    await entrarComo(page, 'Ana Admin');
+    const salvar = async (bps: string) => {
+      await page.goto('/admin/taxas');
+      const item = page.getByTestId('taxa-comida');
+      await item.getByLabel('Nova taxa de Comida (bps)').fill(bps);
+      await item.getByRole('button', { name: 'Salvar' }).click();
+      await expect(page.getByRole('main').getByRole('status')).toContainText('Taxa de Comida atualizada.');
+    };
+    try {
+      await salvar('1300');
+      await page.goto('/setor/comida');
+      await expect(page.getByText(/^Taxa vigente da plataforma:/)).toHaveText('Taxa vigente da plataforma: 13%');
+      await page.goto('/');
+      await expect(page.getByTestId('setor-comida')).toContainText('Taxa vigente da plataforma: 13%');
+      // Outro setor não muda junto.
+      await expect(page.getByTestId('setor-servicos')).toContainText('Taxa vigente da plataforma: 15%');
+    } finally {
+      await salvar('1200'); // devolve a taxa do seed para as outras suítes (mesmo banco)
     }
   });
 });

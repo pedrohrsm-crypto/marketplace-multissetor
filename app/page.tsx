@@ -65,7 +65,7 @@ export default async function PaginaInicial() {
             <div className="setor__cabecalho">
               {/* Um link por setor: o da entrada no topo. O título não repete o mesmo destino. */}
               <h2 id={`titulo-${setor.slug}`}>{setor.nome}</h2>
-              <span className="suave">Taxa da plataforma: {formatarBps(setor.taxaBps)}</span>
+              <span className="suave">Taxa vigente da plataforma: {formatarBps(setor.taxaBps)}</span>
             </div>
             {setor.anuncios.length === 0 ? (
               <p className="suave">Nenhum anúncio aprovado neste setor ainda.</p>

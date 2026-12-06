@@ -31,13 +31,13 @@ sem depender de conta paga nem de dados reais para rodar.
 
 ## Telas
 
-Cada imagem existe nos temas **claro** e **escuro** (o README escolhe pela preferência do seu navegador) e em duas larguras: **1280 px** (desktop) e **360 px** (celular). Todas saem do mesmo script (`npm run capturas`), numa só jornada, e o script falha se uma tela mostrar uma taxa diferente da vigente naquele ponto: por isso a fila de aprovação foi capturada antes do ajuste da taxa de Comida e as telas seguintes, depois dele (13%).
+Cada imagem existe nos temas **claro** e **escuro** (o README escolhe pela preferência do seu navegador) e em duas larguras: **1280 px** (desktop) e **360 px** (celular). Todas saem do mesmo script (`npm run capturas`), numa só jornada, e o script falha se uma tela mostrar uma taxa diferente da vigente naquele ponto: por isso a fila de aprovação foi capturada antes do ajuste da taxa de Comida e todas as telas seguintes, incluindo a página inicial e o catálogo, depois dele (13%).
 
 ### Desktop (1280 px)
 
 <table>
 <tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/catalogo-comida-1280-escuro.png"><img alt="Catálogo do setor Comida com busca por título" src="docs/img/catalogo-comida-1280-claro.png"></picture><br><sub>Catálogo por setor, só anúncios aprovados</sub></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/catalogo-comida-1280-escuro.png"><img alt="Catálogo do setor Comida com busca por título" src="docs/img/catalogo-comida-1280-claro.png"></picture><br><sub>Catálogo por setor, só anúncios aprovados (taxa vigente de Comida: 13%, depois do ajuste)</sub></td>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/anuncio-1280-escuro.png"><img alt="Página de um anúncio de comida com preço e botão Comprar" src="docs/img/anuncio-1280-claro.png"></picture><br><sub>Anúncio: pílula de setor com ícone e rótulo, preço em monoespaçada</sub></td>
 </tr>
 <tr>
@@ -217,7 +217,9 @@ recomeça do seed a cada instância.
 ## Demonstração online
 
 **https://marketplace-multissetor.vercel.app** — modo **somente leitura** (`DEMO_SOMENTE_LEITURA=1`),
-com uma faixa "Demonstração somente leitura · dados fictícios" em todas as páginas.
+com uma faixa "Demonstração somente leitura · dados fictícios" em todas as páginas. Como ela é somente
+leitura, mostra as taxas do seed (Comida 12%, Serviços 15%, Aluguel 10%), sem o ajuste da jornada que
+leva Comida a 13% nos prints.
 
 | Dá para fazer | Fica para a versão local |
 |---|---|
