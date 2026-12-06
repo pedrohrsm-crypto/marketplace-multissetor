@@ -13,7 +13,7 @@
 | F6 | readme-demo | #6 (+ #12) | F1–F5 (começo antecipado) | data-fixa | Concluída (04-Dez) | arquivada | #19 |
 
 ## Redesign visual (ordem do Maestro, 06-Dez-2026)
-Guia visual do Estúdio recebido em 06-Dez (issue #23; `docs/GUIA-VISUAL.md`). **Redesign concluído em 06-Dez-2026** (V1–V5 integradas; demo em produção a partir de `6ee60fd`). Ajustes de texto pendentes: issue #35.
+Guia visual do Estúdio recebido em 06-Dez (issue #23; `docs/GUIA-VISUAL.md`). **Redesign concluído em 06-Dez-2026** (V1–V5 integradas; demo em produção a partir de `6ee60fd`). Pendentes: issue #35 (só script e prints) e #34.
 Regras de todas as frentes: mesmos fluxos, regras e dados; nenhum teste removido, pulado ou enfraquecido (e2e mudam só seletores e textos); contraste AA, foco visível, 360 px e 1280 px, claro e escuro; fontes locais via `next/font` (sem CDN); nenhuma imagem ou marca de terceiros.
 
 **Inventário (main `6abd16d`):** 17 páginas, 4 componentes, um `app/globals.css` com 1064 linhas e todos os tokens de cor/tamanho.
@@ -25,6 +25,7 @@ Regras de todas as frentes: mesmos fluxos, regras e dados; nenhum teste removido
 | V3 | visual-compra | `/checkout/[anuncioId]`, `/pagamento/simulado/[id]`, `/anuncio/[id]/reservar`, `CalendarioMensal` (inteiro), `/pedidos` | V1, V2 | Concluída (PR #29, 2 devoluções: regra duplicada no cliente e corpo do PR; `d57ab88`) |
 | V4 | visual-paineis | `/anunciante`, `/anunciante/anuncios`, `/anunciante/anuncios/novo`, `/anunciante/calendario`, `/admin/aprovacoes`, `/admin/taxas`, `/dev/emails`, `/dev/emails/[id]` | V1–V3 | Concluída (PR #31, 1 devolução: corpo do PR e CSS global declarado; `a8ef68f`) |
 | V5 | visual-vitrine-readme | prints e GIF novos (`scripts/capturas.ts`), README (mesmas seções da D7), demo na Vercel conferida | V2–V4 | Concluída (PR #33; `6ee60fd`) |
+| V6 | numeros-readme | tabela de números do README e post (06-Dez, `8fe4156`): 292 testes/18 arquivos, 78 e2e, 18 rotas, CI 122 s | V5 | Concluída (PR #37, 1 devolução: procedência do post; `6a66478`) |
 
 ## Riscos e decisões
 | ID | Issue | Exposição | Resposta |
