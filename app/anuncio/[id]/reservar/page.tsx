@@ -3,6 +3,9 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { finalizarCompra } from '@/app/checkout/acoes';
 import { CalendarioMensal, type AlvoCalendario } from '@/components/CalendarioMensal';
+import { Dinheiro } from '@/components/Dinheiro';
+import { Estado } from '@/components/Estado';
+import { PilulaSetor } from '@/components/PilulaSetor';
 import { listarSetores } from '@/lib/db/consultas.ts';
 import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
 import { obterAnuncio } from '@/lib/dominio/anuncios.ts';
@@ -17,6 +20,7 @@ import {
   noitesEntre,
   primeiroDiaDoMes,
   periodoLivre,
+  somarDias,
   somarMeses,
   ultimaEntradaPermitida,
 } from '@/lib/dominio/calendario.ts';
@@ -68,7 +72,9 @@ export default async function PaginaReservar({ params, searchParams }: PageProps
   const mesBruto = mesValido(mesPedido) ? mesPedido : mesPadrao;
   const mes = mesBruto < mesMinimo ? mesMinimo : mesBruto > mesMaximo ? mesMaximo : mesBruto;
 
-  const de = entrada && entrada < primeiroDiaDoMes(mes) ? entrada : primeiroDiaDoMes(mes);
+  // Um dia antes do mês: a noite anterior ao dia 1 decide se ele aparece dividido ao meio.
+  const inicioDoMes = somarDias(primeiroDiaDoMes(mes), -1);
+  const de = entrada && entrada < inicioDoMes ? entrada : inicioDoMes;
   const ate = [fimDoMes(mes), saida ?? '', entrada ?? ''].reduce((maior, data) => (data > maior ? data : maior));
   const estados = new Map(estadoDasNoites(db, id, de, ate, agora).map((dia) => [dia.data, dia.estado]));
 
@@ -87,7 +93,8 @@ export default async function PaginaReservar({ params, searchParams }: PageProps
   const noites = entrada && saida ? noitesEntre(entrada, saida) : 0;
   const livre = entrada !== null && saida !== null && periodoLivre(estados, entrada, saida);
   const subtotal = calcularSubtotal(anuncio.precoCentavos, noites);
-  const taxaBps = listarSetores(db).find((setor) => setor.slug === 'aluguel')?.taxaBps ?? 0;
+  const setor = listarSetores(db).find((item) => item.slug === 'aluguel');
+  const taxaBps = setor?.taxaBps ?? 0;
   const taxa = noites > 0 ? calcularTaxa(subtotal, taxaBps) : null;
 
   return (
@@ -96,91 +103,119 @@ export default async function PaginaReservar({ params, searchParams }: PageProps
         <Link href={`/anuncio/${id}`}>← {anuncio.titulo}</Link>
       </p>
       <h1>Reservar datas</h1>
-      <p>
-        <strong>{anuncio.titulo}</strong> ·{' '}
-        <span className="preco">{formatarCentavos(anuncio.precoCentavos)}</span>{' '}
-        <span className="suave">{rotuloUnidade(anuncio.unidade)}</span>
-      </p>
-      <p className="suave">
+      <div className="reserva__item">
+        <PilulaSetor setor="aluguel" rotulo={setor?.nome ?? 'Aluguel por temporada'} />
+        <strong>{anuncio.titulo}</strong>
+        <span>
+          <Dinheiro centavos={anuncio.precoCentavos} /> <span className="suave">{rotuloUnidade(anuncio.unidade)}</span>
+        </span>
+      </div>
+      <p className="suave reserva__ajuda">
         Escolha o dia de entrada e depois o dia de saída. A noite da saída não é cobrada, então a saída pode ser o dia
         em que outra pessoa entra.
       </p>
 
       {mensagemErro ? (
-        <p role="alert" className="alerta">
-          {mensagemErro}
-        </p>
+        <div role="alert" className="compra__estado">
+          <Estado
+            tipo="erro"
+            titulo="Não foi possível reservar"
+            acao={
+              <Link href={href({ mes, entrada: null, saida: null })} className="botao botao--secundario">
+                Escolher outras datas
+              </Link>
+            }
+          >
+            <p>{mensagemErro}</p>
+          </Estado>
+        </div>
       ) : null}
 
-      <CalendarioMensal
-        mes={mes}
-        mesMinimo={mesMinimo}
-        mesMaximo={mesMaximo}
-        estados={estados}
-        selecao={{ entrada, saida }}
-        ultimaEntrada={ultimaEntradaPermitida(hoje)}
-        href={href}
-      />
+      <div className="reserva">
+        <CalendarioMensal
+          mes={mes}
+          mesMinimo={mesMinimo}
+          mesMaximo={mesMaximo}
+          estados={estados}
+          selecao={{ entrada, saida }}
+          ultimaEntrada={ultimaEntradaPermitida(hoje)}
+          href={href}
+        />
 
-      <section className="reserva-resumo" aria-labelledby="titulo-resumo" data-testid="resumo-reserva">
-        <h2 id="titulo-resumo">Sua reserva</h2>
-        {!entrada ? <p className="suave">Escolha no calendário o dia de entrada.</p> : null}
-        {entrada && !saida ? (
-          <p role="status">
-            Entrada em <strong>{formatarDataIso(entrada)}</strong>. Agora escolha o dia de saída (no mínimo 1 noite, no máximo {NOITES_MAXIMAS}).
-          </p>
-        ) : null}
-        {entrada && saida && !livre ? (
-          <p role="alert" className="alerta">
-            {MENSAGENS_CALENDARIO.indisponivel}
-          </p>
-        ) : null}
-        {entrada && saida && livre && taxa ? (
-          <>
-            <dl className="dados">
-              <dt>Entrada</dt>
-              <dd>{formatarDataIso(entrada)}</dd>
-              <dt>Saída</dt>
-              <dd>{formatarDataIso(saida)}</dd>
-              <dt>Noites</dt>
-              <dd data-testid="noites-reserva">{noites}</dd>
-              <dt>Total</dt>
-              <dd data-testid="total-reserva">{formatarCentavos(subtotal)}</dd>
-            </dl>
-            <p className="suave">
-              Taxa da plataforma: {formatarCentavos(taxa.taxaCentavos)} ({formatarBps(taxaBps)}). Só informação: ela é
-              descontada do anunciante e não é cobrada a mais de você.
+        <section className="painel-compra reserva-resumo" aria-labelledby="titulo-resumo" data-testid="resumo-reserva">
+          <h2 id="titulo-resumo">Sua reserva</h2>
+          {!entrada ? <p className="suave">Escolha no calendário o dia de entrada.</p> : null}
+          {entrada && !saida ? (
+            <p role="status">
+              Entrada em <strong className="mono">{formatarDataIso(entrada)}</strong>. Agora escolha o dia de saída (no
+              mínimo 1 noite, no máximo {NOITES_MAXIMAS}).
             </p>
-            <form action={finalizarCompra.bind(null, anuncio.id)} className="formulario">
-              <input type="hidden" name="entrada" value={entrada} />
-              <input type="hidden" name="saida" value={saida} />
-              <fieldset className="campo">
-                <legend>Forma de pagamento</legend>
-                <label className="opcao">
-                  <input type="radio" name="metodo" value="pix" defaultChecked /> Pix
-                </label>
-                <label className="opcao">
-                  <input type="radio" name="metodo" value="cartao" /> Cartão de crédito
-                </label>
-              </fieldset>
+          ) : null}
+          {entrada && saida && !livre ? (
+            <p role="alert" className="campo__erro">
+              {MENSAGENS_CALENDARIO.indisponivel}
+            </p>
+          ) : null}
+          {entrada && saida && livre && taxa ? (
+            <>
+              <dl className="valores">
+                <div>
+                  <dt>Entrada</dt>
+                  <dd className="mono">{formatarDataIso(entrada)}</dd>
+                </div>
+                <div>
+                  <dt>Saída</dt>
+                  <dd className="mono">{formatarDataIso(saida)}</dd>
+                </div>
+                <div>
+                  <dt>Noites</dt>
+                  <dd className="mono" data-testid="noites-reserva">
+                    {noites}
+                  </dd>
+                </div>
+                <div className="valores__total">
+                  <dt>Total</dt>
+                  <dd data-testid="total-reserva">
+                    <Dinheiro centavos={subtotal} tamanho="total" />
+                  </dd>
+                </div>
+              </dl>
               <p className="suave">
-                {modoPagamentos() === 'simulado'
-                  ? 'Modo de demonstração: o pagamento é simulado e nenhum valor é cobrado.'
-                  : 'Modo sandbox: você vai para o ambiente de teste do provedor. Nenhum valor real é cobrado.'}
-                {' '}As datas ficam guardadas por {PRAZO_PAGAMENTO_MS / 60_000} minutos enquanto o pagamento não é feito.
+                Taxa da plataforma: <span className="mono">{formatarCentavos(taxa.taxaCentavos)}</span> (
+                <span className="mono">{formatarBps(taxaBps)}</span>). Só informação: ela é descontada do anunciante e
+                não é cobrada a mais de você.
               </p>
-              <div className="acoes">
-                <button type="submit" className="botao">
-                  Reservar e ir para o pagamento
-                </button>
-                <Link href={href({ mes, entrada: null, saida: null })} className="botao botao--secundario">
-                  Limpar datas
-                </Link>
-              </div>
-            </form>
-          </>
-        ) : null}
-      </section>
+              <form action={finalizarCompra.bind(null, anuncio.id)} className="formulario">
+                <input type="hidden" name="entrada" value={entrada} />
+                <input type="hidden" name="saida" value={saida} />
+                <fieldset className="campo">
+                  <legend>Forma de pagamento</legend>
+                  <label className="opcao">
+                    <input type="radio" name="metodo" value="pix" defaultChecked /> Pix
+                  </label>
+                  <label className="opcao">
+                    <input type="radio" name="metodo" value="cartao" /> Cartão de crédito
+                  </label>
+                </fieldset>
+                <p className="suave">
+                  {modoPagamentos() === 'simulado'
+                    ? 'Modo de demonstração: o pagamento é simulado e nenhum valor é cobrado.'
+                    : 'Modo sandbox: você vai para o ambiente de teste do provedor. Nenhum valor real é cobrado.'}{' '}
+                  As datas ficam guardadas por {PRAZO_PAGAMENTO_MS / 60_000} minutos enquanto o pagamento não é feito.
+                </p>
+                <div className="acoes">
+                  <button type="submit" className="botao">
+                    Reservar e ir para o pagamento
+                  </button>
+                  <Link href={href({ mes, entrada: null, saida: null })} className="botao botao--secundario">
+                    Limpar datas
+                  </Link>
+                </div>
+              </form>
+            </>
+          ) : null}
+        </section>
+      </div>
     </>
   );
 }

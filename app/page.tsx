@@ -63,9 +63,8 @@ export default async function PaginaInicial() {
             data-testid={`setor-${setor.slug}`}
           >
             <div className="setor__cabecalho">
-              <h2 id={`titulo-${setor.slug}`}>
-                <Link href={`/setor/${setor.slug}`}>{setor.nome}</Link>
-              </h2>
+              {/* Um link por setor: o da entrada no topo. O título não repete o mesmo destino. */}
+              <h2 id={`titulo-${setor.slug}`}>{setor.nome}</h2>
               <span className="suave">Taxa da plataforma: {formatarBps(setor.taxaBps)}</span>
             </div>
             {setor.anuncios.length === 0 ? (

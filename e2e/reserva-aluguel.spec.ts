@@ -93,9 +93,11 @@ test.describe('reserva de aluguel com calendário', () => {
     // Fábio confirma as mesmas datas: o servidor recusa com mensagem clara e nada é criado.
     await fabio.getByRole('button', { name: 'Reservar e ir para o pagamento' }).click();
     await expect(fabio).toHaveURL(new RegExp(`/anuncio/${casa}/reservar\\?erro=indisponivel`));
-    await expect(fabio.locator('p[role="alert"]')).toContainText('já foi reservada ou está bloqueada');
+    await expect(fabio.getByRole('main').getByRole('alert')).toContainText('já foi reservada ou está bloqueada');
     await fabio.goto('/pedidos');
-    await expect(fabio.getByRole('heading', { name: /Casa de campo/ })).toHaveCount(0); // nenhum pedido da casa foi criado
+    // Nenhum pedido da casa foi criado (V3: cada pedido é uma linha da tabela, não mais um cartão com título).
+    await expect(fabio.getByTestId(/^pedido-\d+$/)).not.toHaveCount(0);
+    await expect(fabio.getByTestId(/^pedido-\d+$/).filter({ hasText: 'Casa de campo' })).toHaveCount(0);
 
     // A saída de uma reserva pode ser a entrada de outra: Fábio reserva 13 a 15 sem erro.
     await fabio.goto(`/anuncio/${casa}/reservar?mes=${mes}&entrada=${dia(13)}&saida=${dia(15)}`);
@@ -136,7 +138,7 @@ test.describe('reserva de aluguel com calendário', () => {
     }
     // ...nem pela URL: período com noite bloqueada não mostra o formulário de pagamento.
     await cliente.goto(`/anuncio/${apartamento}/reservar?mes=${mes}&entrada=${dia(19)}&saida=${dia(21)}`);
-    await expect(cliente.locator('p[role="alert"]')).toContainText('já foi reservada ou está bloqueada');
+    await expect(cliente.getByRole('main').getByRole('alert')).toContainText('já foi reservada ou está bloqueada');
     await expect(cliente.getByRole('button', { name: 'Reservar e ir para o pagamento' })).toHaveCount(0);
     // A saída no primeiro dia bloqueado é permitida (a noite da saída não conta): 18 → 20.
     await cliente.goto(`/anuncio/${apartamento}/reservar?mes=${mes}&entrada=${dia(18)}`);

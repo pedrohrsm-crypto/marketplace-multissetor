@@ -894,9 +894,6 @@ a.pilula-setor[aria-current='page'] {
   border-radius: var(--raio-cartao);
   box-shadow: var(--sombra);
   overflow: hidden;
-}
-
-.cartao {
   position: relative;
 }
 
@@ -1332,6 +1329,7 @@ a.pilula-setor[aria-current='page'] {
   display: grid;
   gap: var(--espaco-2);
   justify-items: start;
+  align-content: start;
   height: 100%;
   padding: var(--espaco-4);
   background: var(--cor-superficie);
@@ -1360,11 +1358,129 @@ a.pilula-setor[aria-current='page'] {
   list-style: none;
 }
 
-/* Checkout, pagamento simulado e pedidos (F3). Formulário, campo e botão de perigo vêm da F2. */
-.checkout,
-.pagamento-simulado {
-  height: auto;
+/* Checkout, pagamento simulado e pedidos (F3; visual da V3). Formulário, campo e botão de perigo vêm da F2. */
+
+/* Painel de compra: cartão grande de raio 24 (checkout, pagamento simulado, resumo da reserva). */
+.painel-compra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-4);
+  align-content: start;
+  padding: clamp(var(--espaco-4), 4vw, var(--espaco-6));
+  background: var(--cor-superficie);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio-grande);
+  box-shadow: var(--sombra);
   margin-bottom: var(--espaco-6);
+}
+
+.painel-compra h2,
+.painel-compra h3,
+.painel-compra p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.compra__estado {
+  margin-bottom: var(--espaco-6);
+}
+
+/* Tabela de valores do guia: rótulo à esquerda, número em mono à direita; o total fecha a tabela. */
+.valores {
+  display: grid;
+  margin: 0;
+}
+
+.valores > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--espaco-1) var(--espaco-4);
+  min-height: var(--linha-tabela);
+  padding: var(--espaco-2) 0;
+  border-bottom: var(--borda) solid var(--cor-borda);
+}
+
+.valores dt {
+  color: var(--cor-texto-suave);
+  font-weight: 600;
+}
+
+.valores dd {
+  margin: 0;
+  margin-left: auto;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.valores > .valores__total {
+  border-bottom: 0;
+  border-top: var(--borda-contorno) solid var(--cor-texto);
+}
+
+.valores__total dt {
+  color: var(--cor-texto);
+}
+
+/* Checkout: item à esquerda e formulário à direita no desktop; uma coluna no celular. */
+.checkout {
+  max-width: 64rem;
+}
+
+.checkout__item {
+  display: grid;
+  gap: var(--espaco-2);
+  justify-items: start;
+  align-content: start;
+}
+
+.checkout__formulario {
+  max-width: none;
+}
+
+.campo .checkout__quantidade {
+  max-width: 8rem;
+}
+
+@media (min-width: 64rem) {
+  .checkout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--espaco-8);
+  }
+}
+
+/* Pagamento simulado: tela neutra, sem marca de provedor; o selo diz o que ela é. */
+.pagamento-simulado {
+  max-width: 40rem;
+}
+
+.pagamento-simulado__selo {
+  justify-self: start;
+  padding: 0.125rem var(--espaco-3);
+  border: var(--borda) dashed var(--cor-contorno-campo);
+  border-radius: var(--raio-pilula);
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+}
+
+.pagamento-simulado__metodo {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  font-size: var(--texto-h3);
+}
+
+.pagamento-simulado__resultado {
+  display: grid;
+  gap: var(--espaco-3);
+  justify-items: start;
+}
+
+.cartao-teste {
+  display: grid;
+  gap: var(--espaco-2);
 }
 
 fieldset.campo {
@@ -1427,25 +1543,78 @@ fieldset.campo {
   fill: var(--cor-qr-fundo);
 }
 
-.lista-pedidos {
-  display: grid;
-  gap: var(--espaco-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* Meus pedidos: tabela do guia (linhas de 48 px, cabeçalho 600 0,875rem); em tela estreita cada linha
+   vira cartão com o rótulo de cada campo (`.tabela--empilhada`, F5). */
+.lista-pedidos .tabela th,
+.lista-pedidos .tabela td {
+  padding-block: var(--espaco-2);
+}
+
+.pedido__titulo {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lista-pedidos tbody th {
+  min-width: 9rem;
+}
+
+/* Chip e botões não quebram no meio; quando falta largura, os botões ficam um sobre o outro. */
+.pedido__acoes .acoes {
+  gap: var(--espaco-2);
+}
+
+.lista-pedidos .etiqueta,
+.pedido__acoes .botao {
+  white-space: nowrap;
 }
 
 .pedido[aria-current='true'] {
-  border-color: var(--cor-primaria);
-  box-shadow: inset 0 0 0 var(--borda) var(--cor-primaria);
+  outline: var(--foco-largura) solid var(--cor-primaria);
+  outline-offset: calc(-1 * var(--foco-largura));
+  background: var(--cor-ativo-fundo);
 }
 
-/* Data e valor quebram no espaço, não no meio do número. */
-.pedido .dados dd {
-  overflow-wrap: break-word;
+@media (max-width: 45rem) {
+  .lista-pedidos .tabela {
+    background: transparent;
+  }
+
+  .lista-pedidos .tabela--empilhada tr {
+    background: var(--cor-superficie);
+    border-radius: var(--raio-cartao);
+    box-shadow: var(--sombra);
+  }
+
+  .lista-pedidos .tabela--empilhada th,
+  .lista-pedidos .tabela--empilhada td {
+    border-bottom-color: var(--cor-borda);
+  }
+
+  .lista-pedidos .tabela--empilhada td > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .pedido__acoes .acoes {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  /* Em tela estreita (e a 257 px) o chip, os números e os botões podem quebrar no espaço. */
+  .lista-pedidos tbody th {
+    min-width: 0;
+  }
+
+  .lista-pedidos .etiqueta,
+  .lista-pedidos .tabela .num,
+  .pedido__acoes .botao {
+    white-space: normal;
+  }
 }
 
-/* F4 calendario: calendário mensal do aluguel. Só tokens existentes (pares claro/escuro já definidos). */
+/* V3 visual-compra: calendário mensal do aluguel. Ocupado = fundo listrado + marca (●, …, ✕) + nome
+   acessível, nunca só cor. Dia dividido ao meio: a metade de cima à esquerda é a noite anterior. */
 .calendario {
   max-width: 30rem;
   margin-bottom: var(--espaco-6);
@@ -1453,28 +1622,33 @@ fieldset.campo {
 
 .calendario__navegacao {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
   gap: var(--espaco-2);
   margin-bottom: var(--espaco-3);
 }
 
-.calendario__navegacao .botao {
-  min-width: 0;
-  font-size: var(--texto-pequeno);
-  text-align: center;
-}
-
-/* O título ocupa a primeira linha; "anterior" e "próximo" ficam lado a lado embaixo. */
+/* O título ocupa a primeira linha; "anterior" e "próximo" ficam lado a lado embaixo, com 44 px. */
 .calendario__titulo {
   grid-column: 1 / -1;
-  grid-row: 1;
   margin: 0;
   text-align: center;
+  font-size: var(--texto-h3);
 }
 
 .calendario__titulo::first-letter {
   text-transform: uppercase;
+}
+
+.calendario__mes {
+  min-width: 0;
+  padding-inline: var(--espaco-2);
+  font-size: var(--texto-pequeno);
+  overflow-wrap: anywhere;
+}
+
+.calendario__mes svg {
+  flex: none;
 }
 
 .calendario__tabela {
@@ -1497,73 +1671,112 @@ fieldset.campo {
 }
 
 .calendario__dia {
+  --listra: transparent;
+  position: relative;
+  isolation: isolate;
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 3rem;
-  padding: var(--espaco-1);
+  min-height: var(--alvo-toque);
+  padding: var(--espaco-1) 0;
   border: var(--borda) solid var(--cor-borda);
   border-radius: var(--raio);
-  background: var(--cor-superficie);
+  background-color: var(--cor-superficie);
+  background-image: repeating-linear-gradient(-45deg, var(--listra) 0 0.1875rem, transparent 0.1875rem 0.4375rem);
   color: var(--cor-texto);
   text-decoration: none;
   line-height: 1.2;
 }
 
 .calendario__numero {
-  font-weight: 600;
+  font-family: var(--fonte-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .calendario__marca {
   min-height: 1em;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
+}
+
+a.calendario__dia {
+  border-color: var(--cor-contorno-campo);
 }
 
 a.calendario__dia:hover {
   border-color: var(--cor-primaria);
+  background-color: var(--cor-ativo-fundo);
 }
 
 .calendario__dia--passado {
-  background: var(--cor-superficie-alt);
+  background-color: var(--cor-superficie-alt);
   color: var(--cor-texto-suave);
 }
 
+.calendario__dia--reservado,
+.calendario__dia--pendente,
+.calendario__dia--bloqueado {
+  --listra: color-mix(in srgb, currentColor 22%, transparent);
+}
+
 .calendario__dia--reservado {
-  background: var(--cor-perigo-fundo);
+  background-color: var(--cor-perigo-fundo);
   border-color: var(--cor-perigo);
   color: var(--cor-perigo);
 }
 
 .calendario__dia--pendente {
-  background: var(--cor-pendente-fundo);
+  background-color: var(--cor-pendente-fundo);
   border-color: var(--cor-pendente);
+  border-style: dotted;
   color: var(--cor-pendente);
 }
 
 .calendario__dia--bloqueado {
-  background: var(--cor-superficie-alt);
+  background-color: var(--cor-superficie-alt);
   border-style: dashed;
+  border-color: var(--cor-contorno-campo);
   color: var(--cor-texto);
 }
 
+/* Metade de cima à esquerda: a noite anterior (saída de manhã). Fica atrás do número e da marca. */
+.calendario__manha {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 0;
+  border-radius: inherit;
+  min-height: 0;
+  padding: 0;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+[data-meio] {
+  overflow: hidden;
+}
+
 .calendario__dia--estadia {
-  background: var(--cor-sucesso-fundo);
+  --listra: transparent;
+  background-color: var(--cor-sucesso-fundo);
   border-color: var(--cor-sucesso);
+  border-style: solid;
   color: var(--cor-sucesso);
 }
 
 .calendario__dia--marcado {
-  background: var(--cor-primaria);
+  --listra: transparent;
+  background-color: var(--cor-primaria);
   border-color: var(--cor-primaria);
+  border-style: solid;
   color: var(--cor-primaria-texto);
 }
 
 .calendario__legenda {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
   gap: var(--espaco-2) var(--espaco-4);
   margin: var(--espaco-3) 0 0;
   padding: 0;
@@ -1571,40 +1784,59 @@ a.calendario__dia:hover {
   font-size: var(--texto-pequeno);
 }
 
+.calendario__legenda li {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+
 .calendario__amostra {
-  display: inline-block;
-  width: 1.25rem;
-  height: 1.25rem;
-  border: var(--borda) solid var(--cor-borda);
-  border-radius: var(--raio);
-  text-align: center;
-  line-height: 1.1rem;
-  vertical-align: middle;
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
-.calendario__amostra--livre {
-  background: var(--cor-superficie);
+/* Reserva: calendário e resumo lado a lado no desktop. */
+.reserva__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2) var(--espaco-3);
+  margin-bottom: var(--espaco-3);
 }
 
-.calendario__amostra--reservado {
-  background: var(--cor-perigo-fundo);
-  border-color: var(--cor-perigo);
-  color: var(--cor-perigo);
+.reserva__ajuda {
+  max-width: 44rem;
 }
 
-.calendario__amostra--pendente {
-  background: var(--cor-pendente-fundo);
-  border-color: var(--cor-pendente);
-  color: var(--cor-pendente);
+.reserva {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-6);
+  align-items: start;
 }
 
-.calendario__amostra--bloqueado {
-  background: var(--cor-superficie-alt);
-  border-style: dashed;
+.reserva .calendario {
+  margin-bottom: 0;
 }
 
 .reserva-resumo {
   max-width: 36rem;
+}
+
+@media (min-width: 64rem) {
+  .reserva {
+    grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+    gap: var(--espaco-8);
+  }
 }
 
 .lista-imoveis {
