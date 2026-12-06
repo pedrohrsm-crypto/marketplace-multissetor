@@ -19,7 +19,7 @@ import { montarAvisoSimulado } from '../lib/pagamentos/webhook.ts';
 import { assinarSessao, obterSegredoSessao, SEGREDO_DE_EXEMPLO } from '../lib/sessao/assinatura.ts';
 import { modoPagamentos, obterProvedor } from '../lib/pagamentos/index.ts';
 import { modoDemo, ROTA_AVISO_DEMO } from '../lib/demo.ts';
-import { montarBancoDemo } from '../lib/db/demo.ts';
+import { montarBancoDemo, TAXA_COMIDA_DEMO_BPS } from '../lib/db/demo.ts';
 import { bancoSemeado } from './ajuda-pedidos.ts';
 
 const estado = vi.hoisted(() => ({ db: null as Banco | null, cookie: undefined as string | undefined }));
@@ -216,6 +216,24 @@ describe('banco da demo', () => {
       expect(() => db.prepare("DELETE FROM emails").run()).toThrow(/readonly/);
     } finally {
       db.close();
+    }
+  });
+
+  it('nasce com Comida em 1300 bps (como depois do ajuste da jornada); Serviços e Aluguel iguais ao seed', () => {
+    const db = montarBancoDemo();
+    const semeado = bancoSemeado().db;
+    try {
+      const taxas = (banco: Banco) =>
+        Object.fromEntries(banco.prepare('SELECT slug, taxa_bps FROM setores').all().map((l) => [l.slug, l.taxa_bps]));
+      expect(TAXA_COMIDA_DEMO_BPS).toBe(1300);
+      expect(taxas(db)).toEqual({ comida: 1300, servicos: 1500, aluguel: 1000 });
+      // O seed dos testes não mudou: só a demo parte de 1300.
+      expect(taxas(semeado)).toEqual({ comida: 1200, servicos: 1500, aluguel: 1000 });
+      const admin = db.prepare("SELECT atualizado_por FROM setores WHERE slug = 'comida'").get()?.atualizado_por;
+      expect(db.prepare('SELECT papel FROM usuarios WHERE id = ?').get(Number(admin))?.papel).toBe('admin');
+    } finally {
+      db.close();
+      semeado.close();
     }
   });
 
