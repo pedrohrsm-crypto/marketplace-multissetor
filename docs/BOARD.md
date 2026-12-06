@@ -23,8 +23,8 @@ Regras de todas as frentes: mesmos fluxos, regras e dados; nenhum teste removido
 | V1 | visual-base | tokens do guia em `globals.css`, fontes locais, `layout.tsx`, `Cabecalho` e navegação, faixa da demo, botões, campos, etiquetas (`EtiquetaStatus`); `/entrar`, `/demo-somente-leitura` | guia visual (#23) | Concluída (PR #25, 1 devolução: reflow a 257 px; `f1e7727`) |
 | V2 | visual-vitrine | `/`, `/setor/[slug]`, `/anuncio/[id]`, `CartaoAnuncio` | V1 | Concluída (PR #27; `cb5b67c`) |
 | V3 | visual-compra | `/checkout/[anuncioId]`, `/pagamento/simulado/[id]`, `/anuncio/[id]/reservar`, `CalendarioMensal` (inteiro), `/pedidos` | V1, V2 | Concluída (PR #29, 2 devoluções: regra duplicada no cliente e corpo do PR; `d57ab88`) |
-| V4 | visual-paineis | `/anunciante`, `/anunciante/anuncios`, `/anunciante/anuncios/novo`, `/anunciante/calendario`, `/admin/aprovacoes`, `/admin/taxas`, `/dev/emails`, `/dev/emails/[id]` | V1–V3 | Execução (#30; "seguir" do Maestro em 06-Dez) |
-| V5 | visual-vitrine-readme | prints e GIF novos (`scripts/capturas.ts`), README (mesmas seções da D7), demo na Vercel conferida | V2–V4 | Opções |
+| V4 | visual-paineis | `/anunciante`, `/anunciante/anuncios`, `/anunciante/anuncios/novo`, `/anunciante/calendario`, `/admin/aprovacoes`, `/admin/taxas`, `/dev/emails`, `/dev/emails/[id]` | V1–V3 | Concluída (PR #31, 1 devolução: corpo do PR e CSS global declarado; `a8ef68f`) |
+| V5 | visual-vitrine-readme | prints e GIF novos (`scripts/capturas.ts`), README (mesmas seções da D7), demo na Vercel conferida | V2–V4 | Execução (#32) |
 
 ## Riscos e decisões
 | ID | Issue | Exposição | Resposta |
