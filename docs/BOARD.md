@@ -1,7 +1,7 @@
 # Board — marketplace-multissetor
 
-> Único escritor: o PM. Atualizado em 2026-12-04 (MVP pronto) · Sprint atual: [2026-S49](sprints/2026-S49.md)
-> WIP de execução: **2** (D5). Ordem pelas dependências.
+> Único escritor: o PM. Atualizado em 2026-12-06 (redesign visual em planejamento) · Sprint atual: 2026-S50
+> WIP de execução: **1** (D5, ordem do Maestro de 05-Dez). Ordem pelas dependências.
 
 | # | Frente | Issue | Depende de | Classe | Coluna | Sessão | PR |
 |---|---|---|---|---|---|---|---|
@@ -11,6 +11,20 @@
 | F4 | calendario-aluguel | #4 | F1, F3 | padrão | Concluída (04-Dez) | arquivada | #17 |
 | F5 | painel-anunciante | #5 | F1, F2, F3 | padrão | Concluída (04-Dez) | arquivada | #16 |
 | F6 | readme-demo | #6 (+ #12) | F1–F5 (começo antecipado) | data-fixa | Concluída (04-Dez) | arquivada | #19 |
+
+## Redesign visual (ordem do Maestro, 06-Dez-2026)
+Aguardando o **guia visual** do Estúdio (paleta claro/escuro, fontes, escala, espaços, raios, componentes). Sem código visual antes dele.
+Regras de todas as frentes: mesmos fluxos, regras e dados; nenhum teste removido, pulado ou enfraquecido (e2e mudam só seletores e textos); contraste AA, foco visível, 360 px e 1280 px, claro e escuro; fontes locais via `next/font` (sem CDN); nenhuma imagem ou marca de terceiros.
+
+**Inventário (main `6abd16d`):** 17 páginas, 4 componentes, um `app/globals.css` com 1064 linhas e todos os tokens de cor/tamanho.
+
+| # | Frente | Telas e componentes | Depende de | Coluna |
+|---|---|---|---|---|
+| V1 | visual-base | tokens do guia em `globals.css`, fontes locais, `layout.tsx`, `Cabecalho` e navegação, faixa da demo, botões, campos, etiquetas (`EtiquetaStatus`); `/entrar`, `/demo-somente-leitura` | guia visual | Opções |
+| V2 | visual-vitrine | `/`, `/setor/[slug]`, `/anuncio/[id]`, `CartaoAnuncio` | V1 | Opções |
+| V3 | visual-compra | `/checkout/[anuncioId]`, `/pagamento/simulado/[id]`, `/anuncio/[id]/reservar`, `CalendarioMensal` (cliente), `/pedidos` | V1 | Opções |
+| V4 | visual-paineis | `/anunciante`, `/anunciante/anuncios`, `/anunciante/anuncios/novo`, `/anunciante/calendario`, `/admin/aprovacoes`, `/admin/taxas`, `/dev/emails`, `/dev/emails/[id]` | V1 | Opções |
+| V5 | visual-vitrine-readme | prints e GIF novos (`scripts/capturas.ts`), README (mesmas seções da D7), demo na Vercel conferida | V2–V4 | Opções |
 
 ## Riscos e decisões
 | ID | Issue | Exposição | Resposta |
