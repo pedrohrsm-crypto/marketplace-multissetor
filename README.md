@@ -31,7 +31,7 @@ sem depender de conta paga nem de dados reais para rodar.
 
 ## Telas
 
-Cada imagem existe nos temas **claro** e **escuro** (o README escolhe pela preferência do seu navegador) e em duas larguras: **1280 px** (desktop) e **360 px** (celular). Todas saem do mesmo script (`npm run capturas`), numa só jornada, e o script falha se uma tela mostrar uma taxa diferente da vigente naquele ponto: por isso a fila de aprovação aparece com Comida a 12% (antes do ajuste) e as telas seguintes, com 13%.
+Cada imagem existe nos temas **claro** e **escuro** (o README escolhe pela preferência do seu navegador) e em duas larguras: **1280 px** (desktop) e **360 px** (celular). Todas saem do mesmo script (`npm run capturas`), numa só jornada, e o script falha se uma tela mostrar uma taxa diferente da vigente naquele ponto: por isso a fila de aprovação foi capturada antes do ajuste da taxa de Comida e as telas seguintes, depois dele (13%).
 
 ### Desktop (1280 px)
 
@@ -49,7 +49,7 @@ Cada imagem existe nos temas **claro** e **escuro** (o README escolhe pela prefe
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/pedidos-1280-escuro.png"><img alt="Lista de pedidos do cliente com status" src="docs/img/pedidos-1280-claro.png"></picture><br><sub>Pedidos do cliente, com status</sub></td>
 </tr>
 <tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/aprovacoes-1280-escuro.png"><img alt="Fila de aprovação de anúncios do administrador" src="docs/img/aprovacoes-1280-claro.png"></picture><br><sub>Administrador: fila de aprovação (antes do ajuste de taxa, Comida ainda a 12%)</sub></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/aprovacoes-1280-escuro.png"><img alt="Fila de aprovação de anúncios do administrador" src="docs/img/aprovacoes-1280-claro.png"></picture><br><sub>Administrador: fila de aprovação (capturada antes do ajuste da taxa de Comida)</sub></td>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/taxas-1280-escuro.png"><img alt="Taxa por setor em pontos-base, Comida a 13%" src="docs/img/taxas-1280-claro.png"></picture><br><sub>Taxas por setor, em pontos-base (depois do ajuste: Comida a 13%)</sub></td>
 </tr>
 <tr>
@@ -128,14 +128,14 @@ npm run build
 npm run e2e         # Playwright; sobe o app na porta 3100 (ou em PORT) com data/e2e.db
 ```
 
-Números medidos em 04-Dez-2026, no commit `e7df67f` desta frente (lint, tipos, testes, build e e2e) e na `main` em `fa857cb` (CI, números da `main`):
+Números medidos em 06-Dez-2026, na `main` no commit `8fe4156` (lint, tipos, testes, build e e2e rodados localmente; CI da execução `47687264437`, nesse mesmo commit):
 
 | O quê | Resultado | Como foi medido |
 |---|---|---|
-| Testes unitários e de integração | **254 testes em 16 arquivos**, verdes | `npm test` |
-| Testes ponta a ponta | **39 testes** (a jornada completa é um deles), verdes | `npm run e2e` |
-| Rotas | **17 rotas** + `/_not-found`, todas dinâmicas | tabela de `npm run build` |
-| CI completo no GitHub Actions | **94 s** no total (79 s no job dos portões, com `npm ci`, lint, tipos, testes, build e e2e) | execução `47308164428` |
+| Testes unitários e de integração | **292 testes em 18 arquivos**, verdes | `npm test` |
+| Testes ponta a ponta | **78 testes** (a jornada completa é um deles), verdes | `npm run e2e` |
+| Rotas | **18 rotas** + `/_not-found`, todas dinâmicas | tabela de `npm run build` |
+| CI completo no GitHub Actions | **122 s** no total (110 s no job dos portões, com `npm ci`, lint, tipos, testes, build e e2e) | execução `47687264437` |
 
 A jornada completa (`e2e/jornada-completa.spec.ts`) cobre: anunciante cria anúncio → administrador
 aprova e muda a taxa → cliente compra com Pix → contrata serviço com cartão → reserva aluguel →
