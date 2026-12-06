@@ -4,7 +4,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { LARGURA_ZOOM_140, semRolagemHorizontal, semTextoCortado } from './apoio/reflow.ts';
 
 async function entrarComo(page: Page, nome: string) {
@@ -75,6 +75,7 @@ for (const esquema of ['light', 'dark'] as const) {
       for (const caminho of ['/dev/emails', `/dev/emails/${idDeUmEmail()}`]) {
         await page.goto(caminho);
         await semRolagemHorizontal(page);
+        await semTextoCortado(page, 'tbody *, .dados--cartao *, .selo-previa, .filtro *');
       }
     });
   });
@@ -166,6 +167,14 @@ test.describe('painel do anunciante', () => {
     const esperado = `(${(Number(pedido?.taxa_bps) / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%)`;
     await expect(primeira.locator('td[data-rotulo="Taxa"]')).toContainText(esperado);
     await expect(page.getByText('taxa congelada no pedido')).toBeVisible();
+
+    // A conta fecha em centavos inteiros em todas as linhas: bruto = taxa + líquido.
+    const emCentavos = async (linha: Locator, rotulo: string) =>
+      Number(((await linha.locator(`td[data-rotulo="${rotulo}"] .dinheiro`).textContent()) ?? '').replace(/\D/g, ''));
+    for (const linha of await linhas.all()) {
+      const [bruto, taxa, liquido] = [await emCentavos(linha, 'Bruto'), await emCentavos(linha, 'Taxa'), await emCentavos(linha, 'Líquido')];
+      expect(bruto, `linha ${await linha.getAttribute('data-testid')}`).toBe(taxa + liquido);
+    }
   });
 
   test('pendente em chip neutro com relógio; rejeitado em chip de erro com o motivo à vista', async ({ page }) => {
