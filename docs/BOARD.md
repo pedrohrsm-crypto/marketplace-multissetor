@@ -20,8 +20,8 @@ Regras de todas as frentes: mesmos fluxos, regras e dados; nenhum teste removido
 
 | # | Frente | Telas e componentes | Depende de | Coluna |
 |---|---|---|---|---|
-| V1 | visual-base | tokens do guia em `globals.css`, fontes locais, `layout.tsx`, `Cabecalho` e navegação, faixa da demo, botões, campos, etiquetas (`EtiquetaStatus`); `/entrar`, `/demo-somente-leitura` | guia visual (#23) | Execução (#24, sessão criada 06-Dez) |
-| V2 | visual-vitrine | `/`, `/setor/[slug]`, `/anuncio/[id]`, `CartaoAnuncio` | V1 | Opções |
+| V1 | visual-base | tokens do guia em `globals.css`, fontes locais, `layout.tsx`, `Cabecalho` e navegação, faixa da demo, botões, campos, etiquetas (`EtiquetaStatus`); `/entrar`, `/demo-somente-leitura` | guia visual (#23) | Concluída (PR #25, 1 devolução: reflow a 257 px; `f1e7727`) |
+| V2 | visual-vitrine | `/`, `/setor/[slug]`, `/anuncio/[id]`, `CartaoAnuncio` | V1 | Execução (#26) |
 | V3 | visual-compra | `/checkout/[anuncioId]`, `/pagamento/simulado/[id]`, `/anuncio/[id]/reservar`, `CalendarioMensal` (cliente), `/pedidos` | V1 | Opções |
 | V4 | visual-paineis | `/anunciante`, `/anunciante/anuncios`, `/anunciante/anuncios/novo`, `/anunciante/calendario`, `/admin/aprovacoes`, `/admin/taxas`, `/dev/emails`, `/dev/emails/[id]` | V1 | Opções |
 | V5 | visual-vitrine-readme | prints e GIF novos (`scripts/capturas.ts`), README (mesmas seções da D7), demo na Vercel conferida | V2–V4 | Opções |
