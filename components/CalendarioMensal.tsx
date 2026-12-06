@@ -3,6 +3,7 @@
 // de tela. A REGRA de disponibilidade mora em lib/dominio/calendario.ts; aqui só se desenha o que
 // o domínio devolveu (estado de cada noite) e se monta o próximo passo da seleção.
 import Link from 'next/link';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   fimDoMes,
   NOITES_MAXIMAS,
@@ -32,6 +33,38 @@ const DESCRICAO_ESTADO: Record<EstadoNoite, string> = {
   reservado: 'reservado',
   pendente: 'reserva aguardando pagamento',
 };
+
+/** Estados em que a noite está tomada (fundo listrado + marca, nunca só cor). */
+const OCUPADOS: ReadonlySet<EstadoNoite> = new Set(['bloqueado', 'reservado', 'pendente']);
+
+/** Dia dividido ao meio: a noite anterior e a do próprio dia têm ocupações diferentes. */
+type Meio = 'saida' | 'entrada' | 'saida-entrada';
+
+const DESCRICAO_MEIO: Record<Meio, string> = {
+  saida: 'saída de uma ocupação',
+  entrada: 'entrada de uma ocupação',
+  'saida-entrada': 'saída de uma ocupação e entrada de outra',
+};
+
+/**
+ * A manhã do dia pertence à noite anterior e a tarde à noite do dia. Quando as duas diferem e uma
+ * delas está ocupada, o dia é desenhado dividido ao meio (só apresentação: a regra é a do domínio).
+ */
+function meioDoDia(anterior: EstadoNoite | undefined, atual: EstadoNoite): Meio | null {
+  if (anterior === undefined || anterior === atual || anterior === 'passado' || atual === 'passado') return null;
+  const saiu = OCUPADOS.has(anterior);
+  const entrou = OCUPADOS.has(atual);
+  if (saiu && entrou) return 'saida-entrada';
+  if (saiu) return 'saida';
+  if (entrou) return 'entrada';
+  return null;
+}
+
+/** `AAAA-MM-DD` → "quarta-feira, 11 de janeiro de 2027" (nome falado do dia). */
+function dataPorExtenso(data: string): string {
+  const semana = DIAS_DA_SEMANA[new Date(`${data}T00:00:00Z`).getUTCDay()]!.nome;
+  return `${semana}, ${formatarDiaPorExtenso(data)} de ${data.slice(0, 4)}`;
+}
 
 const MARCA_ESTADO: Record<EstadoNoite, string> = {
   livre: '',
@@ -102,21 +135,27 @@ export function CalendarioMensal({ mes, mesMinimo, mesMaximo, estados, selecao, 
   return (
     <section className="calendario" aria-labelledby="titulo-calendario">
       <div className="calendario__navegacao">
+        <h2 id="titulo-calendario" className="calendario__titulo">
+          {formatarMes(mes)}
+        </h2>
         {href && anterior >= mesMinimo ? (
-          <Link href={href({ mes: anterior, ...base })} className="botao botao--secundario">
-            <span aria-hidden="true">←</span> <span className="so-leitor">Mês anterior: </span>
-            {formatarMes(anterior)}
+          <Link href={href({ mes: anterior, ...base })} className="botao botao--secundario calendario__mes">
+            <ChevronLeft size="1.25rem" strokeWidth={2} aria-hidden="true" focusable="false" />
+            <span>
+              <span className="so-leitor">Mês anterior: </span>
+              {formatarMes(anterior)}
+            </span>
           </Link>
         ) : (
           <span />
         )}
-        <h2 id="titulo-calendario" className="calendario__titulo">
-          {formatarMes(mes)}
-        </h2>
         {href && seguinte <= mesMaximo ? (
-          <Link href={href({ mes: seguinte, ...base })} className="botao botao--secundario">
-            <span className="so-leitor">Próximo mês: </span>
-            {formatarMes(seguinte)} <span aria-hidden="true">→</span>
+          <Link href={href({ mes: seguinte, ...base })} className="botao botao--secundario calendario__mes">
+            <span>
+              <span className="so-leitor">Próximo mês: </span>
+              {formatarMes(seguinte)}
+            </span>
+            <ChevronRight size="1.25rem" strokeWidth={2} aria-hidden="true" focusable="false" />
           </Link>
         ) : (
           <span />
@@ -152,25 +191,31 @@ export function CalendarioMensal({ mes, mesMinimo, mesMaximo, estados, selecao, 
 
       <ul className="calendario__legenda" aria-label="Legenda">
         <li>
-          <span className="calendario__amostra calendario__amostra--livre" aria-hidden="true" /> Livre
+          <span className="calendario__dia calendario__amostra calendario__dia--livre" aria-hidden="true" /> Livre
         </li>
         <li>
-          <span className="calendario__amostra calendario__amostra--reservado" aria-hidden="true">
+          <span className="calendario__dia calendario__amostra calendario__dia--reservado" aria-hidden="true">
             ●
           </span>{' '}
           Reservado
         </li>
         <li>
-          <span className="calendario__amostra calendario__amostra--pendente" aria-hidden="true">
+          <span className="calendario__dia calendario__amostra calendario__dia--pendente" aria-hidden="true">
             …
           </span>{' '}
           Reserva aguardando pagamento
         </li>
         <li>
-          <span className="calendario__amostra calendario__amostra--bloqueado" aria-hidden="true">
+          <span className="calendario__dia calendario__amostra calendario__dia--bloqueado" aria-hidden="true">
             ✕
           </span>{' '}
           Bloqueado pelo anunciante
+        </li>
+        <li>
+          <span className="calendario__dia calendario__amostra calendario__dia--livre" data-meio="saida" aria-hidden="true">
+            <span className="calendario__dia calendario__manha calendario__dia--reservado" />
+          </span>{' '}
+          Dia dividido: em cima a noite anterior, embaixo a noite do dia
         </li>
         {selecao ? (
           <li>
@@ -204,6 +249,9 @@ function renderizarDia({
   const naEstadia = entrada !== null && saida !== null && entrada <= data && data < saida;
   const ehEntrada = entrada === data;
   const ehSaida = saida === data;
+  const anterior = estados.get(somarDias(data, -1));
+  // A seleção do cliente (entrada, saída e estadia) cobre o dia inteiro; o meio só aparece fora dela.
+  const meio = ehEntrada || ehSaida || naEstadia ? null : meioDoDia(anterior, estado);
 
   const alvo = href && selecao ? alvoDoDia(estados, mes, data, selecao, ultimaEntrada) : null;
   const classes = [
@@ -215,7 +263,8 @@ function renderizarDia({
     .filter(Boolean)
     .join(' ');
 
-  const partes = [formatarDiaPorExtenso(data), DESCRICAO_ESTADO[estado]];
+  const partes = [dataPorExtenso(data), DESCRICAO_ESTADO[estado]];
+  if (meio) partes.push(DESCRICAO_MEIO[meio]);
   if (ehEntrada) partes.push('data de entrada escolhida');
   if (ehSaida) partes.push('data de saída escolhida');
   if (alvo?.papel === 'saida' && !ehSaida) {
@@ -226,6 +275,7 @@ function renderizarDia({
 
   const conteudo = (
     <>
+      {meio && anterior ? <span className={`calendario__dia calendario__manha calendario__dia--${anterior}`} aria-hidden="true" /> : null}
       <span className="calendario__numero" aria-hidden="true">
         {numero}
       </span>
@@ -237,13 +287,20 @@ function renderizarDia({
 
   if (alvo && href) {
     return (
-      <Link href={href(alvo.alvo)} className={classes} aria-label={rotulo} aria-current={ehEntrada || ehSaida ? 'date' : undefined} data-dia={data}>
+      <Link
+        href={href(alvo.alvo)}
+        className={classes}
+        aria-label={rotulo}
+        aria-current={ehEntrada || ehSaida ? 'date' : undefined}
+        data-dia={data}
+        data-meio={meio ?? undefined}
+      >
         {conteudo}
       </Link>
     );
   }
   return (
-    <span className={classes} role="img" aria-label={rotulo} data-dia={data}>
+    <span className={classes} role="img" aria-label={rotulo} data-dia={data} data-meio={meio ?? undefined}>
       {conteudo}
     </span>
   );

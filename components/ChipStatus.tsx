@@ -4,7 +4,7 @@ import type { StatusPedido } from '@/lib/dominio/pedidos.ts';
 
 export type StatusChip = StatusAnuncio | StatusPedido;
 
-/** Rótulo e ícone de cada status. Nunca só cor: sempre ícone + palavra. */
+/** Rótulo e ícone de cada status. Nunca só cor: sempre ícone + palavra. Único mapa de rótulos de status. */
 const CHIPS: Record<StatusChip, { rotulo: string; Icone: LucideIcon }> = {
   pendente: { rotulo: 'Pendente', Icone: Clock },
   aprovado: { rotulo: 'Aprovado', Icone: Check },
@@ -14,6 +14,12 @@ const CHIPS: Record<StatusChip, { rotulo: string; Icone: LucideIcon }> = {
   cancelado: { rotulo: 'Cancelado', Icone: X },
   expirado: { rotulo: 'Expirado', Icone: X },
 };
+
+/** Rótulo de cada status (anúncio e pedido) para quem precisa da palavra fora do chip; o painel do
+ *  anunciante (V4) troca o mapa local dele por este. */
+export const ROTULO_STATUS = Object.fromEntries(
+  Object.entries(CHIPS).map(([status, { rotulo }]) => [status, rotulo]),
+) as Record<StatusChip, string>;
 
 type Props = {
   status: StatusChip;
