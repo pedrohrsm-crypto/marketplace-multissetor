@@ -79,7 +79,7 @@ Cada imagem existe nos temas **claro** e **escuro** (o README escolhe pela prefe
 </tr>
 </table>
 
-O visual segue o [guia visual](docs/GUIA-VISUAL.md).
+O visual segue o [guia visual](docs/GUIA-VISUAL.md). Os valores das legendas (R$ 83,80, R$ 10,89, R$ 72,91, 13%) foram medidos por `npm run capturas` em 06-Dez-2026, sobre a `main` em `a8ef68f`, e o próprio script confere cada um deles a cada rodada.
 
 ## Como rodar
 

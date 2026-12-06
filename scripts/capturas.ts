@@ -219,7 +219,10 @@ async function percorrerJornada(page: Page, passada: Passada): Promise<void> {
   vigentes.delete('12%');
   vigentes.add(CONTA_REFERENCIA.percentual);
   // A tela de taxas e o painel (mais abaixo) precisam concordar na mesma rodada.
-  const taxaNaTela = textoLimpo(await page.getByTestId('taxa-comida').locator('.taxa-atual').first().textContent());
+  const taxaAtual = page.getByTestId('taxa-comida').locator('.taxa-atual').first();
+  // Espera a tela reconciliar com o valor salvo antes de comparar (evita falha intermitente).
+  await taxaAtual.filter({ hasText: CONTA_REFERENCIA.percentual }).waitFor({ timeout: 5000 }).catch(() => undefined);
+  const taxaNaTela = textoLimpo(await taxaAtual.textContent());
   if (taxaNaTela !== CONTA_REFERENCIA.percentual) {
     throw new Error(`taxas: a tela mostra ${taxaNaTela} para Comida, esperado ${CONTA_REFERENCIA.percentual}`);
   }
@@ -270,8 +273,10 @@ async function percorrerJornada(page: Page, passada: Passada): Promise<void> {
   await linhaDaVenda.waitFor();
   // Mesma conta do README, vinda do painel: bruto, taxa congelada (a mesma da tela de taxas) e líquido.
   const textoDaVenda = textoLimpo(await linhaDaVenda.textContent());
+  // Compara valores inteiros ("R$ 183,80" ou "113%" não valem como "R$ 83,80" ou "13%").
+  const valores: string[] = textoDaVenda.match(/R\$ \d[\d.]*,\d{2}|\d+(?:,\d+)?%/g) ?? [];
   for (const esperado of Object.values(CONTA_REFERENCIA)) {
-    if (!textoDaVenda.includes(esperado)) {
+    if (!valores.includes(esperado)) {
       throw new Error(`painel-anunciante: a venda ${pedidoComida} não mostra "${esperado}" (mostra: ${textoDaVenda})`);
     }
   }
