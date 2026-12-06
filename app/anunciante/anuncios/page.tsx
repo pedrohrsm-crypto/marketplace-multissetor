@@ -1,17 +1,19 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { bancoDaRequisicao } from '@/lib/db/requisicao.ts';
+import { listarSetores } from '@/lib/db/consultas.ts';
 import { listarAnunciosDoAnunciante } from '@/lib/dominio/anuncios.ts';
-import { formatarCentavos, rotuloUnidade } from '@/lib/formato.ts';
 import { exigirPapel } from '@/lib/sessao/index.ts';
-import { EtiquetaStatus } from '@/components/EtiquetaStatus';
+import { ListaMeusAnuncios } from '@/components/ListaMeusAnuncios';
 
 export const metadata: Metadata = { title: 'Meus anúncios' };
 
 export default async function PaginaMeusAnuncios({ searchParams }: PageProps<'/anunciante/anuncios'>) {
   const { usuario } = await exigirPapel('anunciante');
   const { criado } = await searchParams;
-  const anuncios = listarAnunciosDoAnunciante(await bancoDaRequisicao(), usuario.id);
+  const db = await bancoDaRequisicao();
+  const anuncios = listarAnunciosDoAnunciante(db, usuario.id);
+  const nomeSetor = new Map(listarSetores(db).map((setor) => [setor.slug, setor.nome]));
   const recemCriado = typeof criado === 'string' ? anuncios.find((a) => String(a.id) === criado) : undefined;
 
   return (
@@ -30,24 +32,7 @@ export default async function PaginaMeusAnuncios({ searchParams }: PageProps<'/a
       {anuncios.length === 0 ? (
         <p className="suave">Você ainda não tem anúncios. Comece pelo botão Novo anúncio.</p>
       ) : (
-        <ul className="lista-anuncios">
-          {anuncios.map((anuncio) => (
-            <li key={anuncio.id} className="item-anuncio" data-testid={`meu-anuncio-${anuncio.id}`}>
-              <div className="item-anuncio__topo">
-                <Link href={`/anuncio/${anuncio.id}`}>{anuncio.titulo}</Link>
-                <EtiquetaStatus status={anuncio.status} />
-              </div>
-              <p className="suave">
-                {formatarCentavos(anuncio.precoCentavos)} {rotuloUnidade(anuncio.unidade)}
-              </p>
-              {anuncio.status === 'rejeitado' && anuncio.motivoRejeicao ? (
-                <p className="mensagem mensagem--erro">
-                  <strong>Motivo da rejeição:</strong> {anuncio.motivoRejeicao}
-                </p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <ListaMeusAnuncios anuncios={anuncios} nomeSetor={nomeSetor} prefixoTestId="meu-anuncio" />
       )}
     </>
   );

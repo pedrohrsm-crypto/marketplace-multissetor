@@ -27,7 +27,7 @@ export function FormularioAnuncio({
   const { erros, valores } = estado;
 
   return (
-    <form key={estado.tentativa} action={acao} className="formulario" noValidate>
+    <form key={estado.tentativa} action={acao} className="formulario formulario--cartao" noValidate>
       {estado.erroGeral ? (
         <p role="alert" className="mensagem mensagem--erro">
           {estado.erroGeral}

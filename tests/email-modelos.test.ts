@@ -139,3 +139,28 @@ describe('caixa de saída: filtro por destinatário', () => {
     expect(listarEmailsDaCaixa(db, "x' OR '1'='1")).toEqual([]);
   });
 });
+
+describe('cabeçalho do e-mail (V4)', () => {
+  const base = { assunto: 'A', titulo: 'T', abertura: 'Olá.' };
+
+  it('traz a faixa tricolor com os três setores', () => {
+    const { html } = montarEmail(base);
+    expect(html).toContain('class="faixa"');
+    for (const setor of ['f1', 'f2', 'f3']) expect(html).toContain(`<span class="${setor}"></span>`);
+  });
+
+  it('mostra a pílula do setor (cor + rótulo) só quando o setor é informado', () => {
+    expect(montarEmail(base).html).not.toContain('class="pilula pilula--');
+    const { html, texto } = montarEmail({ ...base, setor: 'aluguel' });
+    expect(html).toContain('<span class="pilula pilula--aluguel">Aluguel por temporada</span>');
+    // O texto puro não muda com o cabeçalho.
+    expect(texto).toBe(montarEmail(base).texto);
+  });
+
+  it('as cores do e-mail vêm dos valores do guia, nos dois temas', () => {
+    const { html } = montarEmail(base);
+    expect(html).toContain('background:#fbf7f0');
+    expect(html).toContain('@media (prefers-color-scheme:dark)');
+    expect(html).toContain('background:#14161f');
+  });
+});

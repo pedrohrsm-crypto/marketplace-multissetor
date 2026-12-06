@@ -39,26 +39,31 @@ export default async function PaginaEmails({ searchParams }: PageProps<'/dev/ema
       {emails.length === 0 ? (
         <p>{filtro ? `Nenhum e-mail para ${filtro}.` : 'Nenhum e-mail na caixa de saída.'}</p>
       ) : (
-        <div className="tabela-rolavel">
-          <table className="tabela">
-            <thead>
-              <tr>
-                <th scope="col">Quando</th>
-                <th scope="col">Para</th>
-                <th scope="col">Assunto</th>
-                <th scope="col">Template</th>
+        <div className="tabela-painel">
+          <table className="tabela tabela--empilhada" role="table" data-testid="tabela-emails">
+            <caption className="so-leitor">E-mails gravados na caixa de saída, do mais recente ao mais antigo</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Quando</th>
+                <th scope="col" role="columnheader">Para</th>
+                <th scope="col" role="columnheader">Assunto</th>
+                <th scope="col" role="columnheader">Template</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {emails.map((email) => (
-                <tr key={email.id}>
-                  <td>{formatarDataHora(email.criadoEm)}</td>
-                  <td>{email.para}</td>
-                  <td>
+                <tr key={email.id} role="row">
+                  <td role="cell" data-rotulo="Quando">
+                    <span className="mono">{formatarDataHora(email.criadoEm)}</span>
+                  </td>
+                  <td role="cell" data-rotulo="Para">
+                    <span>{email.para}</span>
+                  </td>
+                  <td role="cell" data-rotulo="Assunto">
                     <Link href={`/dev/emails/${email.id}`}>{email.assunto}</Link>
                   </td>
-                  <td>
-                    <code>{email.template}</code>
+                  <td role="cell" data-rotulo="Template">
+                    <code className="mono">{email.template}</code>
                   </td>
                 </tr>
               ))}

@@ -96,6 +96,7 @@
   --largura-max: 77.5rem;
   --altura-placeholder: 6rem;
   --lado-qr: 10rem;
+  --largura-lateral: 15rem;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1544,9 +1545,10 @@ fieldset.campo {
 }
 
 /* Meus pedidos: tabela do guia (linhas de 48 px, cabeçalho 600 0,875rem); em tela estreita cada linha
-   vira cartão com o rótulo de cada campo (`.tabela--empilhada`, F5). */
-.lista-pedidos .tabela th,
-.lista-pedidos .tabela td {
+   vira cartão com o rótulo de cada campo (`.tabela--empilhada`, F5). As tabelas dos painéis (V4, `.tabela-painel`)
+   usam as mesmas regras. */
+:is(.lista-pedidos, .tabela-painel) .tabela th,
+:is(.lista-pedidos, .tabela-painel) .tabela td {
   padding-block: var(--espaco-2);
 }
 
@@ -1555,7 +1557,7 @@ fieldset.campo {
   overflow-wrap: anywhere;
 }
 
-.lista-pedidos tbody th {
+:is(.lista-pedidos, .tabela-painel) tbody th {
   min-width: 9rem;
 }
 
@@ -1564,7 +1566,7 @@ fieldset.campo {
   gap: var(--espaco-2);
 }
 
-.lista-pedidos .etiqueta,
+:is(.lista-pedidos, .tabela-painel) .etiqueta,
 .pedido__acoes .botao {
   white-space: nowrap;
 }
@@ -1576,22 +1578,22 @@ fieldset.campo {
 }
 
 @media (max-width: 45rem) {
-  .lista-pedidos .tabela {
+  :is(.lista-pedidos, .tabela-painel) .tabela {
     background: transparent;
   }
 
-  .lista-pedidos .tabela--empilhada tr {
+  :is(.lista-pedidos, .tabela-painel) .tabela--empilhada tr {
     background: var(--cor-superficie);
     border-radius: var(--raio-cartao);
     box-shadow: var(--sombra);
   }
 
-  .lista-pedidos .tabela--empilhada th,
-  .lista-pedidos .tabela--empilhada td {
+  :is(.lista-pedidos, .tabela-painel) .tabela--empilhada th,
+  :is(.lista-pedidos, .tabela-painel) .tabela--empilhada td {
     border-bottom-color: var(--cor-borda);
   }
 
-  .lista-pedidos .tabela--empilhada td > * {
+  :is(.lista-pedidos, .tabela-painel) .tabela--empilhada td > * {
     min-width: 0;
     overflow-wrap: anywhere;
   }
@@ -1602,12 +1604,12 @@ fieldset.campo {
   }
 
   /* Em tela estreita (e a 257 px) o chip, os números e os botões podem quebrar no espaço. */
-  .lista-pedidos tbody th {
+  :is(.lista-pedidos, .tabela-painel) tbody th {
     min-width: 0;
   }
 
-  .lista-pedidos .etiqueta,
-  .lista-pedidos .tabela .num,
+  :is(.lista-pedidos, .tabela-painel) .etiqueta,
+  :is(.lista-pedidos, .tabela-painel) .tabela .num,
   .pedido__acoes .botao {
     white-space: normal;
   }
@@ -1868,10 +1870,6 @@ a.calendario__dia:hover {
   padding: var(--espaco-3) var(--espaco-4);
 }
 
-.resumo__item--destaque {
-  border-color: var(--cor-primaria);
-}
-
 .resumo dt {
   color: var(--cor-texto-suave);
   font-size: var(--texto-pequeno);
@@ -1894,20 +1892,29 @@ a.calendario__dia:hover {
 }
 
 .filtros-pedido a {
-  display: inline-block;
-  padding: var(--espaco-1) var(--espaco-3);
-  border: var(--borda) solid var(--cor-borda);
-  border-radius: var(--raio);
-  background: var(--cor-superficie);
-  color: var(--cor-texto);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alvo-toque);
+  padding: var(--espaco-1) var(--espaco-4);
+  border: var(--borda-contorno) solid var(--cor-primaria);
+  border-radius: var(--raio-pilula);
+  background: transparent;
+  color: var(--cor-primaria);
+  font-weight: 600;
+  line-height: 1.2;
   text-decoration: none;
 }
 
+.filtros-pedido a:hover {
+  background: var(--cor-ativo-fundo);
+}
+
+/* Selecionado: preenchido, em negrito e sublinhado (não depende só da cor). */
 .filtros-pedido a[aria-current='true'] {
   background: var(--cor-primaria);
-  border-color: var(--cor-primaria);
   color: var(--cor-primaria-texto);
-  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
 }
 
 .bloco {
@@ -1981,4 +1988,344 @@ a.calendario__dia:hover {
 /* F5: a prévia do e-mail mostra a mensagem inteira, sem rolagem interna em tela estreita. */
 .previa-email {
   min-height: 36rem;
+}
+
+/* V4 visual-paineis: casca dos painéis (barra lateral no desktop, gaveta no celular), painel do anunciante,
+   formulários, tabelas de administração e caixa de saída de e-mails. Cores só por token. */
+.painel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-6);
+}
+
+.painel__conteudo,
+.painel__lateral {
+  min-width: 0;
+}
+
+.painel__lateral {
+  align-self: start;
+  padding: var(--espaco-3);
+  background: var(--cor-superficie);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio-cartao);
+}
+
+.painel__titulo {
+  margin: 0 0 var(--espaco-2);
+  padding-inline: var(--espaco-3);
+  color: var(--cor-texto-suave);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+}
+
+.painel__nav ul {
+  display: grid;
+  gap: var(--espaco-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.painel__nav a {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-3);
+  min-height: var(--alvo-toque);
+  padding: 0 var(--espaco-3);
+  border-radius: var(--raio);
+  color: var(--cor-texto);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.painel__nav a svg {
+  flex: none;
+}
+
+.painel__nav a:hover {
+  background: var(--cor-ativo-fundo);
+  color: var(--cor-primaria);
+}
+
+/* Item ativo: roxo sobre o fundo de item ativo, com barra à esquerda (não depende só da cor). */
+.painel__nav a[aria-current='page'] {
+  background: var(--cor-ativo-fundo);
+  color: var(--cor-primaria);
+  box-shadow: inset 0.25rem 0 0 var(--cor-primaria);
+}
+
+.painel__lateral .gaveta {
+  display: block;
+  padding: 0;
+}
+
+.painel__lateral .gaveta__botao {
+  display: none;
+}
+
+@media (max-width: 63.99rem) {
+  .painel__lateral .gaveta__botao {
+    display: inline-flex;
+    width: 100%;
+  }
+
+  .painel__lateral .gaveta[data-aberta='false'] {
+    display: none;
+  }
+
+  .painel__lateral .gaveta[data-aberta='true'] {
+    padding-top: var(--espaco-2);
+  }
+
+  .painel__titulo {
+    padding-inline: 0;
+  }
+}
+
+@media (min-width: 64rem) {
+  .painel {
+    grid-template-columns: var(--largura-lateral) minmax(0, 1fr);
+    gap: var(--espaco-8);
+    align-items: start;
+  }
+
+  .painel__lateral {
+    position: sticky;
+    top: var(--espaco-4);
+  }
+}
+
+/* Valor líquido em display (3rem DM Mono no desktop); encolhe em tela estreita para caber a 257 px. */
+.painel-liquido {
+  display: grid;
+  gap: var(--espaco-3);
+  margin-bottom: var(--espaco-3);
+  padding: clamp(var(--espaco-4), 4vw, var(--espaco-6));
+  background: var(--cor-superficie);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio-grande);
+  box-shadow: var(--sombra);
+}
+
+.painel-liquido p {
+  margin: 0;
+}
+
+.painel-liquido__rotulo {
+  color: var(--cor-texto-suave);
+  font-weight: 600;
+}
+
+.painel-liquido__valor .dinheiro--display {
+  font-size: clamp(1.5rem, 0.2rem + 8vw, var(--texto-display));
+  color: var(--cor-primaria);
+}
+
+.painel-liquido .resumo {
+  margin: 0;
+}
+
+.pilha-chips {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espaco-1);
+}
+
+.secao-painel {
+  margin-top: var(--espaco-8);
+}
+
+/* Lista de anúncios do anunciante e itens do painel. */
+.item-anuncio {
+  border-radius: var(--raio-cartao);
+}
+
+.item-anuncio__titulo {
+  font-weight: 600;
+  font-size: var(--texto-medio);
+  line-height: 1.3;
+}
+
+/* Formulário em cartão (novo anúncio, bloqueio de datas). */
+.formulario--cartao {
+  padding: clamp(var(--espaco-4), 4vw, var(--espaco-6));
+  background: var(--cor-superficie);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio-grande);
+  box-shadow: var(--sombra);
+}
+
+.formulario--cartao > * {
+  min-width: 0;
+}
+
+.campo__erro {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espaco-1);
+}
+
+.campo__erro::before {
+  content: '✕';
+  flex: none;
+}
+
+/* Tabelas de painel: mesmas regras de `.lista-pedidos` (linha de 48 px; cartões em tela estreita). */
+.tabela-painel {
+  overflow-x: auto;
+}
+
+.tabela-painel .tabela td,
+.tabela-painel .tabela th {
+  vertical-align: top;
+}
+
+.tabela-painel .tabela th[scope='row'] {
+  min-width: 12rem;
+  overflow-wrap: anywhere;
+}
+
+.tabela-painel .tabela td > * {
+  min-width: 0;
+}
+
+.tabela-painel .taxa-atual {
+  font-size: var(--texto-medio);
+}
+
+/* Fila de aprovação: cada anúncio é um grupo de duas linhas (dados e decisão). */
+.tabela-painel tbody.item-fila tr:first-child th,
+.tabela-painel tbody.item-fila tr:first-child td {
+  border-bottom: 0;
+}
+
+.tabela-painel .celula-decisao {
+  padding-top: 0;
+}
+
+.moderacao {
+  align-items: flex-start;
+}
+
+.moderacao__rejeitar {
+  flex: 1 1 18rem;
+}
+
+/* Dentro de um painel, os links do perfil já estão na barra lateral: o cabeçalho não os repete. */
+body:has(.painel) .navegacao--papel {
+  display: none;
+}
+
+.campo--motivo {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.campo--motivo > .campo__rotulo,
+.campo--motivo > textarea,
+.campo--motivo > .campo__erro {
+  grid-column: 1 / -1;
+}
+
+.campo--motivo > .campo__ajuda:last-of-type {
+  text-align: right;
+}
+
+@media (max-width: 45rem) {
+  .tabela--empilhada td.celula-acoes,
+  .tabela--empilhada td.celula-decisao {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+  }
+
+  .tabela--empilhada td:not([data-rotulo])::before {
+    display: none;
+  }
+
+  /* Rótulo e valor ficam na mesma linha; se o valor (ex.: a pílula do setor) não couber, desce para a linha de baixo. */
+  .tabela-painel .tabela--empilhada td {
+    flex-wrap: wrap;
+  }
+
+  .tabela--empilhada tbody.item-fila {
+    display: block;
+    margin-bottom: var(--espaco-3);
+    border: var(--borda) solid var(--cor-borda);
+    border-radius: var(--raio-cartao);
+    background: var(--cor-superficie);
+  }
+
+  .tabela--empilhada tbody.item-fila tr {
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .moderacao__rejeitar,
+  .taxa-form .busca__linha input {
+    flex: 1 1 100%;
+  }
+}
+
+/* Caixa de saída: dados do e-mail em cartão e prévia no mesmo papel do guia. */
+.dados--cartao {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 0 0 var(--espaco-4);
+  padding: var(--espaco-2) var(--espaco-4);
+  background: var(--cor-superficie);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio-cartao);
+}
+
+.dados--cartao > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--espaco-1) var(--espaco-4);
+  min-height: var(--linha-tabela);
+  padding: var(--espaco-2) 0;
+  border-bottom: var(--borda) solid var(--cor-borda);
+}
+
+.dados--cartao > div:last-child {
+  border-bottom: 0;
+}
+
+.dados--cartao dt {
+  color: var(--cor-texto-suave);
+}
+
+.dados--cartao dd {
+  margin-left: auto;
+  text-align: right;
+}
+
+.selo-previa {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espaco-2);
+  margin: 0 0 var(--espaco-3);
+  padding: 0.125rem var(--espaco-3);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio-pilula);
+  background: var(--cor-superficie-alt);
+  color: var(--cor-texto);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+}
+
+.selo-previa svg {
+  flex: none;
+}
+
+.previa-email {
+  display: block;
+  width: 100%;
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio-cartao);
+  background: var(--cor-previa-email);
 }
