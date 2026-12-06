@@ -27,6 +27,7 @@ Regras de todas as frentes: mesmos fluxos, regras e dados; nenhum teste removido
 | V5 | visual-vitrine-readme | prints e GIF novos (`scripts/capturas.ts`), README (mesmas seções da D7), demo na Vercel conferida | V2–V4 | Concluída (PR #33; `6ee60fd`) |
 | V6 | numeros-readme | tabela de números do README e post (06-Dez, `8fe4156`): 292 testes/18 arquivos, 78 e2e, 18 rotas, CI 122 s | V5 | Concluída (PR #37, 1 devolução: procedência do post; `6a66478`) |
 | V7 | taxa-vigente | rótulo "Taxa vigente" em `/` e `/setor/[slug]`, e2e da regra, prints de catálogo e início depois do ajuste (causa: ordem das capturas) | V6 | Concluída (PR #39, label `guarda`; `7570128`) |
+| V8 | demo-taxa-13 | banco da demo aplica o ajuste da jornada (Comida 1300 bps) via `atualizarTaxaSetor`; seed dos testes intacto | V7 | Concluída (PR #41, 1 devolução: corpo do PR; `15df28b`) |
 
 ## Riscos e decisões
 | ID | Issue | Exposição | Resposta |
