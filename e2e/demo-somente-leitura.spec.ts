@@ -3,6 +3,7 @@
 // nada é escrito em disco.
 import { existsSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { LARGURA_ZOOM_140, semRolagemHorizontal, semTextoCortado } from './apoio/reflow.ts';
 import { BANCO_PROIBIDO_DEMO } from './demo-constantes.ts';
 
 const MENSAGEM = 'Demonstração somente leitura — rode localmente para testar o fluxo completo';
@@ -92,5 +93,16 @@ test.describe('demonstração somente leitura', () => {
   // memória (obterBanco() lançaria "não existe"). Aqui fica provado que ninguém criou o arquivo.
   test('DATABASE_PATH continua inexistente depois de navegar e tentar gravar', () => {
     expect(existsSync(BANCO_PROIBIDO_DEMO)).toBe(false);
+  });
+
+  // V1 visual-base: o primitivo Estado não transborda a 257 px (360 px com zoom de 140%) nem a 320 px.
+  test('página de aviso sem rolagem horizontal a 257 e 320 px', async ({ page }) => {
+    for (const largura of [LARGURA_ZOOM_140, 320]) {
+      await page.setViewportSize({ width: largura, height: 740 });
+      await page.goto('/demo-somente-leitura');
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await semRolagemHorizontal(page);
+      await semTextoCortado(page, '.estado, .estado *');
+    }
   });
 });

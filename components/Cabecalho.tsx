@@ -58,7 +58,7 @@ export async function Cabecalho() {
               </ul>
             ) : null}
           </nav>
-          <div className="perfil" data-testid="perfil-ativo">
+          <div className={sessao ? 'perfil' : 'perfil perfil--sem-sessao'} data-testid="perfil-ativo">
             {sessao ? (
               <>
                 <span>

@@ -62,7 +62,8 @@
   --texto-base: 1rem;
   --texto-medio: 1.25rem;
   --texto-grande: 1.75rem;
-  --texto-h1: 2.5rem;
+  /* h1 encolhe em tela estreita (e no zoom de 140%), até 2,5rem no desktop. */
+  --texto-h1: clamp(1.5rem, 0.9rem + 3.5vw, 2.5rem);
   --texto-h2: 1.75rem;
   --texto-h3: 1.25rem;
   --texto-total: 1.5rem;
@@ -504,10 +505,17 @@ input[type='checkbox'] {
     gap: var(--espaco-2) var(--espaco-3);
   }
 
+  /* O logotipo quebra em duas linhas, mas nunca abaixo da palavra mais longa: se não couber,
+     os botões descem para a linha seguinte (reflow a 257 px = 360 px com zoom de 140%). */
   .marca {
     flex: 1 1 0;
-    min-width: 0;
+    min-width: min-content;
     font-size: var(--texto-base);
+  }
+
+  /* Sem sessão, o "Entrar" fica fora da gaveta: o bloco da conta dentro dela some. */
+  .perfil--sem-sessao {
+    display: none;
   }
 
   .cabecalho .gaveta__botao,
@@ -705,9 +713,10 @@ a.pilula-setor[aria-current='page'] {
 /* Primitivo: estado vazio / erro. Frase curta, ícone de etiqueta, uma ação. */
 .estado {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: var(--espaco-3);
-  padding: var(--espaco-6);
+  padding: clamp(var(--espaco-4), 4vw, var(--espaco-6));
   background: var(--cor-superficie);
   border: var(--borda) solid var(--cor-borda);
   border-radius: var(--raio-grande);
@@ -734,6 +743,12 @@ a.pilula-setor[aria-current='page'] {
 .estado h2,
 .estado p {
   margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.estado__acoes .botao {
+  max-width: 100%;
 }
 
 /* Entrar (V1) */
