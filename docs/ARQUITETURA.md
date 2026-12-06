@@ -7,7 +7,7 @@
 | Pasta | O que mora ali |
 |---|---|
 | `app/` | Rotas (App Router): `/`, `/entrar`, `/dev/emails`, `/dev/emails/[id]`; `acoes-sessao.ts` (Server Functions de entrar/sair); `forbidden.tsx` (403); `globals.css` (tokens). |
-| `components/` | `Cabecalho` (setores, links por papel e perfil ativo), `CartaoAnuncio`, `EtiquetaStatus`. |
+| `components/` | `Cabecalho` (setores, links por papel e perfil ativo), `CartaoAnuncio`, `ChipStatus` (mapa único de rótulos de status), `CascaPainel`/`NavPainel` (barra lateral e gaveta dos painéis), `ListaMeusAnuncios`, `CampoMotivo`. |
 | `lib/db/` | Banco (`index.ts`), banco por requisição para o Next (`requisicao.ts`), executor de migrations (`migracoes.ts`), consultas de leitura (`consultas.ts`), seed (`seed.ts`). |
 | `lib/sessao/` | Cookie assinado (`assinatura.ts`, puro) e helpers do servidor (`index.ts`). |
 | `lib/email/` | Adaptador de e-mail em modo dev (`index.ts`) e templates (`templates.ts`). |

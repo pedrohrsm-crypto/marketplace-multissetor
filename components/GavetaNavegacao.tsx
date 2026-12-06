@@ -10,9 +10,10 @@ const FOCAVEIS = 'a[href], button:not([disabled]), input:not([disabled]), select
  * Gaveta da navegação no celular: botão com `aria-expanded`, foco no primeiro item ao abrir,
  * Esc fecha e devolve o foco ao botão; seguir um link, enviar um formulário (Sair) ou mudar de rota
  * (inclusive voltar/avançar do histórico) fecha. Na largura de desktop o botão some
- * e o conteúdo fica sempre à vista (regras em globals.css, seção Cabeçalho).
+ * e o conteúdo fica sempre à vista (regras em globals.css, seção Cabeçalho). `rotulo` nomeia o botão
+ * quando há mais de uma gaveta na página (a do painel usa "Seções do painel").
  */
-export function GavetaNavegacao({ children }: { children: ReactNode }) {
+export function GavetaNavegacao({ children, rotulo = 'Menu' }: { children: ReactNode; rotulo?: string }) {
   const [aberta, setAberta] = useState(false);
   const id = useId();
   const botao = useRef<HTMLButtonElement>(null);
@@ -58,7 +59,7 @@ export function GavetaNavegacao({ children }: { children: ReactNode }) {
         ) : (
           <Menu size="1.25rem" strokeWidth={2} aria-hidden="true" focusable="false" />
         )}
-        Menu
+        {rotulo}
       </button>
       {/* O clique só fecha a gaveta quando atinge um link (o Enter num link também dispara click). */}
       <div

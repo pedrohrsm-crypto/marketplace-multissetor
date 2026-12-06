@@ -84,3 +84,10 @@ Sucesso: ícone ✓ e palavra; não usar o verde de aluguel como "sucesso" gené
 - Dinheiro em fonte proporcional.
 - Logo de gateway de pagamento ou de marca real; nome de cliente real.
 - Número que não esteja no README. A conta de referência é 13% de R$ 83,80 = R$ 10,89 de taxa → R$ 72,91. Um print antigo mostrava "Taxa da plataforma: 12%" ao lado de um título de 13%: as telas e prints novos não podem repetir essa divergência.
+
+## Acréscimos (V4) — painéis e e-mails, 06-Dez-2026
+- Token novo: `--largura-lateral: 15rem` (barra lateral dos painéis no desktop). O item ativo usa o token existente `--cor-ativo-fundo` (`#EEEAFB` claro, `#262840` escuro) e leva também uma barra de 4 px à esquerda, para não depender só da cor.
+- Painéis (`/anunciante`, `/admin`): barra lateral a partir de 64 rem; abaixo disso vira gaveta ("Seções do painel", mesmo padrão da gaveta do cabeçalho) com alvos de 44 px. Dentro de um painel o cabeçalho esconde os links do perfil, que já estão na barra.
+- Valor líquido em display: 3rem no desktop, encolhendo com a largura (`clamp`) para caber a 257 px.
+- E-mails: as cores literais (e-mail não lê tokens CSS) ficam num lugar só, `lib/email/templates/layout.ts`, com os valores deste guia. Cabeçalho com a faixa tricolor; a pílula do setor aparece quando o modelo informa o setor.
+- Erro de campo (`.campo__erro`, regra global): ✕ antes da mensagem, para o erro nunca depender só da cor. Vale também no checkout, na quantidade e na reserva.

@@ -109,9 +109,9 @@ export default async function PaginaCalendarioAnunciante({ searchParams }: PageP
 
       <CalendarioMensal mes={mes} mesMinimo={mesMinimo} mesMaximo={mesMaximo} estados={estados} href={href} />
 
-      <section aria-labelledby="titulo-bloqueio">
+      <section aria-labelledby="titulo-bloqueio" className="secao-painel">
         <h2 id="titulo-bloqueio">Bloquear ou desbloquear datas</h2>
-        <form action={alterarBloqueio.bind(null, imovel.id)} className="formulario">
+        <form action={alterarBloqueio.bind(null, imovel.id)} className="formulario formulario--cartao">
           <label className="campo">
             <span className="campo__rotulo">Primeira noite</span>
             <input type="date" name="inicio" min={hoje} required />
@@ -135,33 +135,36 @@ export default async function PaginaCalendarioAnunciante({ searchParams }: PageP
         </form>
       </section>
 
-      <section aria-labelledby="titulo-ocupacoes">
+      <section aria-labelledby="titulo-ocupacoes" className="secao-painel">
         <h2 id="titulo-ocupacoes">Ocupações a partir de hoje</h2>
         {ocupacoes.length === 0 ? (
           <p className="suave">Nada reservado nem bloqueado.</p>
         ) : (
-          <div className="tabela-rolavel">
-            <table className="tabela" data-testid="ocupacoes">
-              <thead>
-                <tr>
-                  <th scope="col">Tipo</th>
-                  <th scope="col">Entrada</th>
-                  <th scope="col">Saída</th>
-                  <th scope="col">Pedido</th>
+          <div className="lista-pedidos">
+          <table className="tabela tabela--empilhada" data-testid="ocupacoes" role="table">
+            <caption className="so-leitor">Reservas e bloqueios a partir de hoje</caption>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Tipo</th>
+                <th scope="col" role="columnheader">Entrada</th>
+                <th scope="col" role="columnheader">Saída</th>
+                <th scope="col" role="columnheader">Pedido</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {ocupacoes.map((ocupacao) => (
+                <tr key={ocupacao.bloqueioId} role="row">
+                  <th scope="row" role="rowheader" data-rotulo="Tipo">{ROTULO_OCUPACAO[ocupacao.estado]}</th>
+                  <td role="cell" data-rotulo="Entrada"><span className="mono">{formatarDataIso(ocupacao.inicio)}</span></td>
+                  <td role="cell" data-rotulo="Saída"><span className="mono">{formatarDataIso(ocupacao.fim)}</span></td>
+                  <td role="cell" data-rotulo="Pedido">
+                    <span className="mono">{ocupacao.pedidoId === null ? '—' : `nº ${ocupacao.pedidoId}`}</span>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {ocupacoes.map((ocupacao) => (
-                  <tr key={ocupacao.bloqueioId}>
-                    <td>{ROTULO_OCUPACAO[ocupacao.estado]}</td>
-                    <td>{formatarDataIso(ocupacao.inicio)}</td>
-                    <td>{formatarDataIso(ocupacao.fim)}</td>
-                    <td>{ocupacao.pedidoId === null ? '—' : `nº ${ocupacao.pedidoId}`}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
+        </div>
         )}
       </section>
     </>
