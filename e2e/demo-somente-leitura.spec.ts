@@ -89,12 +89,6 @@ test.describe('demonstração somente leitura', () => {
     expect(resposta.status()).toBe(403);
   });
 
-  // DATABASE_PATH aponta para um arquivo inexistente: as telas acima só abriram porque o banco veio da
-  // memória (obterBanco() lançaria "não existe"). Aqui fica provado que ninguém criou o arquivo.
-  test('DATABASE_PATH continua inexistente depois de navegar e tentar gravar', () => {
-    expect(existsSync(BANCO_PROIBIDO_DEMO)).toBe(false);
-  });
-
   // V1 visual-base: o primitivo Estado não transborda a 257 px (360 px com zoom de 140%) nem a 320 px.
   test('página de aviso sem rolagem horizontal a 257 e 320 px', async ({ page }) => {
     for (const largura of [LARGURA_ZOOM_140, 320]) {
@@ -104,5 +98,11 @@ test.describe('demonstração somente leitura', () => {
       await semRolagemHorizontal(page);
       await semTextoCortado(page, '.estado, .estado *');
     }
+  });
+
+  // DATABASE_PATH aponta para um arquivo inexistente: as telas acima só abriram porque o banco veio da
+  // memória (obterBanco() lançaria "não existe"). Aqui fica provado que ninguém criou o arquivo.
+  test('DATABASE_PATH continua inexistente depois de navegar e tentar gravar', () => {
+    expect(existsSync(BANCO_PROIBIDO_DEMO)).toBe(false);
   });
 });

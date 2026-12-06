@@ -19,3 +19,11 @@ export async function semTextoCortado(page: Page, seletor: string) {
   );
   expect(cortes, 'texto cortado').toEqual([]);
 }
+
+/** V2 visual-vitrine: abre cada caminho e confere que a página não rola na horizontal. */
+export async function semRolagemHorizontalEm(page: Page, caminhos: string[]) {
+  for (const caminho of caminhos) {
+    await page.goto(caminho);
+    await semRolagemHorizontal(page);
+  }
+}

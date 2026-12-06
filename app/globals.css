@@ -860,11 +860,29 @@ a.pilula-setor[aria-current='page'] {
 
 .grade {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-  gap: var(--espaco-4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-6);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+@media (min-width: 40rem) {
+  .grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .grade {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 80rem) {
+  .grade {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .cartao {
@@ -878,26 +896,74 @@ a.pilula-setor[aria-current='page'] {
   overflow: hidden;
 }
 
+.cartao {
+  position: relative;
+}
+
 .cartao__imagem {
-  height: var(--altura-placeholder);
+  position: relative;
   display: grid;
   place-items: center;
-  font-weight: 600;
+  height: calc(var(--altura-placeholder) + 2.5rem);
+  padding-top: 2.5rem; /* a pílula do canto não cobre a ilustração */
+  background: var(--cor-setor-fundo);
+  color: var(--cor-setor);
 }
 
-.cartao__imagem--comida {
-  background: var(--cor-setor-fundo-comida);
-  color: var(--cor-setor-comida);
+.cartao__imagem .ilustracao {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
 }
 
-.cartao__imagem--servicos {
-  background: var(--cor-setor-fundo-servicos);
-  color: var(--cor-setor-servicos);
+.cartao__pilula {
+  max-width: calc(100% - 2 * var(--espaco-2));
+  position: absolute;
+  top: var(--espaco-2);
+  left: var(--espaco-2);
 }
 
-.cartao__imagem--aluguel {
-  background: var(--cor-setor-fundo-aluguel);
-  color: var(--cor-setor-aluguel);
+.cartao__pilula .pilula-setor {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Cor do setor no fundo e no traço da ilustração (par claro/escuro vem dos tokens). */
+[data-setor='comida'] {
+  --cor-setor: var(--cor-setor-comida);
+  --cor-setor-fundo: var(--cor-setor-fundo-comida);
+}
+
+[data-setor='servicos'] {
+  --cor-setor: var(--cor-setor-servicos);
+  --cor-setor-fundo: var(--cor-setor-fundo-servicos);
+}
+
+[data-setor='aluguel'] {
+  --cor-setor: var(--cor-setor-aluguel);
+  --cor-setor-fundo: var(--cor-setor-fundo-aluguel);
+}
+
+.ilustracao__forma {
+  fill: var(--cor-superficie);
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.ilustracao__traco {
+  fill: currentColor;
+  opacity: 0.35;
+}
+
+.ilustracao__destaque {
+  fill: currentColor;
+}
+
+.ilustracao__furo {
+  fill: var(--cor-setor-fundo);
+  stroke: currentColor;
+  stroke-width: 2;
 }
 
 .cartao__corpo {
@@ -908,6 +974,14 @@ a.pilula-setor[aria-current='page'] {
 
 .cartao__corpo p {
   margin: 0;
+}
+
+.cartao__descricao {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 
 .preco {
@@ -954,6 +1028,21 @@ a.pilula-setor[aria-current='page'] {
 /* Catálogo, anúncio e formulários (F2) */
 .cartao__link {
   color: var(--cor-texto);
+}
+
+.cartao__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.cartao:has(.cartao__link:focus-visible) {
+  outline: var(--foco-largura) solid var(--cor-foco);
+  outline-offset: var(--foco-largura);
+}
+
+.cartao__link:focus-visible {
+  outline: none;
 }
 
 .titulo-acao {
@@ -1113,18 +1202,49 @@ a.pilula-setor[aria-current='page'] {
   max-width: 48rem;
 }
 
-.anuncio p {
+.anuncio > p {
+  margin: 0;
+}
+
+.anuncio__cartao {
+  overflow: hidden;
+  background: var(--cor-superficie);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio-grande);
+  box-shadow: var(--sombra);
+}
+
+.anuncio__imagem {
+  display: grid;
+  place-items: center;
+  height: var(--altura-placeholder);
+  background: var(--cor-setor-fundo);
+  color: var(--cor-setor);
+}
+
+.anuncio__imagem .ilustracao {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+}
+
+.anuncio__corpo {
+  display: grid;
+  gap: var(--espaco-3);
+  padding: var(--espaco-4);
+}
+
+.anuncio__corpo > h1,
+.anuncio__corpo > p {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
-.anuncio__imagem {
-  height: calc(var(--altura-placeholder) * 2);
-  display: grid;
-  place-items: center;
-  font-weight: 600;
-  font-size: var(--texto-medio);
-  border-radius: var(--raio);
+.anuncio__topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaco-2);
 }
 
 .anuncio__acao {
@@ -1134,8 +1254,110 @@ a.pilula-setor[aria-current='page'] {
   gap: var(--espaco-3);
 }
 
-.preco--grande {
-  font-size: var(--texto-medio);
+@media (min-width: 40rem) {
+  .anuncio__corpo {
+    padding: var(--espaco-6);
+  }
+}
+
+/* Início: apresentação, ilustração e entradas por setor */
+.heroi {
+  display: grid;
+  gap: var(--espaco-6);
+  align-items: center;
+  margin-bottom: var(--espaco-6);
+}
+
+.heroi__texto h1 {
+  margin-bottom: var(--espaco-3);
+}
+
+.heroi__texto p {
+  margin: 0;
+}
+
+.heroi__arte {
+  display: flex;
+  justify-content: center;
+  gap: var(--espaco-2);
+  padding: var(--espaco-4);
+  border-radius: var(--raio-grande);
+  background: var(--cor-superficie-alt);
+}
+
+.heroi__arte .ilustracao {
+  flex: 1 1 0;
+  min-width: 0;
+  max-height: 6rem;
+}
+
+.heroi__arte .ilustracao--comida {
+  color: var(--cor-setor-comida);
+  --cor-setor-fundo: var(--cor-superficie-alt);
+}
+
+.heroi__arte .ilustracao--servicos {
+  color: var(--cor-setor-servicos);
+  --cor-setor-fundo: var(--cor-superficie-alt);
+}
+
+.heroi__arte .ilustracao--aluguel {
+  color: var(--cor-setor-aluguel);
+  --cor-setor-fundo: var(--cor-superficie-alt);
+}
+
+@media (min-width: 64rem) {
+  .heroi {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--espaco-8);
+  }
+}
+
+.entradas__lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-4);
+  margin: 0 0 var(--espaco-8);
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 40rem) {
+  .entradas__lista {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.entrada {
+  display: grid;
+  gap: var(--espaco-2);
+  justify-items: start;
+  height: 100%;
+  padding: var(--espaco-4);
+  background: var(--cor-superficie);
+  border: var(--borda) solid var(--cor-borda);
+  border-radius: var(--raio-grande);
+  box-shadow: var(--sombra);
+  color: var(--cor-texto);
+  text-decoration: none;
+}
+
+.entrada:hover {
+  border-color: var(--cor-primaria);
+}
+
+.entrada__frase {
+  overflow-wrap: anywhere;
+}
+
+/* Abas de setor no topo do catálogo */
+.abas-setor__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espaco-2);
+  margin: 0 0 var(--espaco-4);
+  padding: 0;
+  list-style: none;
 }
 
 /* Checkout, pagamento simulado e pedidos (F3). Formulário, campo e botão de perigo vêm da F2. */

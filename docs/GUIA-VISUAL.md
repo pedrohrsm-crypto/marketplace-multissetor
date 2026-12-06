@@ -47,7 +47,7 @@ Sucesso: ícone ✓ e palavra; não usar o verde de aluguel como "sucesso" gené
 
 ## Escala tipográfica (base 16 px)
 - display (valor líquido no painel): 3rem / 1,05, DM Mono 500
-- h1: 2,5rem / 1,1 (800); h2: 1,75rem / 1,2 (700); h3: 1,25rem / 1,3 (700)
+- h1: 2,5rem / 1,1 (800) no desktop; encolhe em tela estreita até 1,5rem (`--texto-h1: clamp(1.5rem, 0.9rem + 3.5vw, 2.5rem)`, decidido na revisão da V1); h2: 1,75rem / 1,2 (700); h3: 1,25rem / 1,3 (700)
 - corpo: 1rem / 1,55, Plus Jakarta Sans 500 (texto longo 400)
 - pequeno: 0,875rem / 1,45 (mínimo)
 - dinheiro em linha: 1rem DM Mono 500; total do checkout 1,5rem
