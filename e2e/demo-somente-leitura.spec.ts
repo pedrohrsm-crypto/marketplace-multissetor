@@ -28,7 +28,7 @@ test.describe('demonstração somente leitura', () => {
     await expect(page.getByText('Chalé na serra para 4 pessoas')).toBeVisible();
   });
 
-  // A demo nasce com Comida em 13% (como depois do ajuste da jornada); fora dela tudo segue em 12%.
+  // A demo nasce com Comida em 13% (como depois do ajuste da jornada); fora dela a Comida segue em 12%.
   test('/setor/comida mostra a taxa vigente de 13%', async ({ page }) => {
     await page.goto('/setor/comida');
     await expect(page.getByText('Taxa vigente da plataforma: 13%')).toBeVisible();
