@@ -19,7 +19,7 @@ Três decisões de que mais gostei:
 2️⃣ **Webhook de pagamento com assinatura HMAC, janela anti-replay e idempotência por id de evento**. Há teste de corrida: três avisos idênticos em paralelo viram um pagamento.
 3️⃣ **Adaptadores com modo simulado**: tudo roda do zero com `npm ci && npm run db:reset`, sem banco online.
 
-Os números: 254 testes unitários e de integração, 39 testes ponta a ponta (um deles percorre a jornada inteira); o GIF acima é gravado por um script com Playwright e ffmpeg. O CI completo — lint, tipos, testes, build e e2e — roda em cerca de 95 segundos.
+Os números: 292 testes unitários e de integração, 78 testes ponta a ponta (um deles percorre a jornada inteira); o GIF acima é gravado por um script com Playwright e ffmpeg. O CI completo — lint, tipos, testes, build e e2e — roda em cerca de 2 minutos (122 s na execução de 06-Dez-2026, no commit `8fe4156`).
 
 Fica de fora de propósito, e está listado no README: autenticação real, repasse ao anunciante, estorno, banco gerenciado e avaliações.
 
