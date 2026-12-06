@@ -19,6 +19,10 @@ const PASTA_IMG = 'docs/img';
 const PASTA_VIDEO = 'data/capturas-video';
 const LIMITE_GIF_BYTES = 5 * 1024 * 1024;
 const LIMITE_GIF_SEGUNDOS = 30;
+// Jornada de referência (README, "Taxa em pontos-base com snapshot"): 2 × R$ 41,90 a 13%.
+const TAXA_COMIDA_NOVA_BPS = 1300;
+const TAXAS_DO_SEED = ['12%', '15%', '10%'];
+const CONTA_REFERENCIA = { bruto: 'R$ 83,80', taxa: 'R$ 10,89', liquido: 'R$ 72,91', percentual: '13%' };
 
 const ambiente = {
   ...process.env,
@@ -101,7 +105,7 @@ function proximoMes(): (n: number) => string {
  * repete o clique se **nenhum POST partiu** desde o clique anterior: se o envio saiu e está
  * lento, apenas espera, para nunca criar pedido, anúncio ou reserva em duplicidade.
  */
-async function submeter(botao: Locator, resultado: Locator): Promise<void> {
+async function submeter(botao: Locator, resultado: Locator, estado: 'visible' | 'attached' = 'visible'): Promise<void> {
   const page = botao.page();
   let posts = 0;
   const contar = (r: Request) => {
@@ -113,11 +117,11 @@ async function submeter(botao: Locator, resultado: Locator): Promise<void> {
       const antes = posts;
       await botao.click();
       try {
-        await resultado.first().waitFor({ timeout: 4000 });
+        await resultado.first().waitFor({ state: estado, timeout: 4000 });
         return;
       } catch (erro) {
         if (posts > antes) {
-          await resultado.first().waitFor({ timeout: 30_000 }); // enviado: só falta responder
+          await resultado.first().waitFor({ state: estado, timeout: 30_000 }); // enviado: só falta responder
           return;
         }
         if (tentativa >= 4) throw erro;
@@ -132,8 +136,28 @@ async function entrarComo(page: Page, nome: string): Promise<void> {
   await page.goto('/entrar');
   await submeter(
     page.getByRole('button', { name: `Entrar como ${nome}` }),
+    // A 360 px o perfil mora na gaveta do cabeçalho (fechada = oculta): basta estar no DOM.
     page.getByTestId('perfil-ativo').filter({ hasText: nome }),
+    'attached',
   );
+}
+
+function textoLimpo(texto: string | null): string {
+  return (texto ?? '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Falha se a tela mostra um percentual fora do conjunto vigente naquele momento da jornada.
+ * Já aconteceu num print antigo: "Taxa da plataforma: 12%" ao lado de um título calculado com 13%.
+ */
+async function conferirPercentuais(page: Page, tela: string, vigentes: Set<string>): Promise<void> {
+  // "100 bps = 1%" é a legenda da conversão, não uma taxa.
+  const texto = textoLimpo(await page.locator('body').innerText()).replace(/100 bps = 1%/g, '');
+  const achados = new Set(texto.match(/\b\d{1,3}(?:,\d+)?%/g) ?? []);
+  const fora = [...achados].filter((p) => !vigentes.has(p));
+  if (fora.length > 0) {
+    throw new Error(`${tela}: percentual ${fora.join(', ')} fora das taxas vigentes (${[...vigentes].join(', ')})`);
+  }
 }
 
 async function numeroDoPedido(page: Page): Promise<string> {
@@ -153,9 +177,12 @@ async function percorrer(page: Page, passada: Passada): Promise<void> {
 
 async function percorrerJornada(page: Page, passada: Passada): Promise<void> {
   const sufixo = `${passada.largura}-${passada.tema}`;
+  // Taxas vigentes neste ponto da jornada: nenhuma tela pode mostrar um percentual que já foi trocado.
+  const vigentes = new Set(TAXAS_DO_SEED);
   const tirar = async (nome: string) => {
     // Pausa para o olho ler no vídeo; no print, só deixa a pintura assentar.
     await page.waitForTimeout(passada.video ? 1400 : 150);
+    await conferirPercentuais(page, nome, vigentes);
     if (!passada.video) await page.screenshot({ path: join(PASTA_IMG, `${nome}-${sufixo}.png`), fullPage: true });
   };
   const dia = proximoMes();
@@ -187,8 +214,15 @@ async function percorrerJornada(page: Page, passada: Passada): Promise<void> {
   await tirar('aprovacoes');
   await submeter(page.getByTestId(`pendente-${idAnuncio}`).getByRole('button', { name: 'Aprovar' }), aviso);
   await page.goto('/admin/taxas');
-  await page.getByTestId('taxa-comida').getByLabel('Nova taxa de Comida (bps)').fill('1300');
+  await page.getByTestId('taxa-comida').getByLabel('Nova taxa de Comida (bps)').fill(String(TAXA_COMIDA_NOVA_BPS));
   await submeter(page.getByTestId('taxa-comida').getByRole('button', { name: 'Salvar' }), aviso);
+  vigentes.delete('12%');
+  vigentes.add(CONTA_REFERENCIA.percentual);
+  // A tela de taxas e o painel (mais abaixo) precisam concordar na mesma rodada.
+  const taxaNaTela = textoLimpo(await page.getByTestId('taxa-comida').locator('.taxa-atual').first().textContent());
+  if (taxaNaTela !== CONTA_REFERENCIA.percentual) {
+    throw new Error(`taxas: a tela mostra ${taxaNaTela} para Comida, esperado ${CONTA_REFERENCIA.percentual}`);
+  }
   await tirar('taxas');
 
   // 3. Cliente compra comida com Pix; o pagamento simulado dispara o webhook.
@@ -232,7 +266,15 @@ async function percorrerJornada(page: Page, passada: Passada): Promise<void> {
   // 6. Painel do anunciante: a venda de comida aparece com taxa e líquido.
   await entrarComo(page, 'Bruno da Cozinha');
   await page.goto('/anunciante');
-  await page.getByTestId(`pedido-recebido-${pedidoComida}`).waitFor();
+  const linhaDaVenda = page.getByTestId(`pedido-recebido-${pedidoComida}`);
+  await linhaDaVenda.waitFor();
+  // Mesma conta do README, vinda do painel: bruto, taxa congelada (a mesma da tela de taxas) e líquido.
+  const textoDaVenda = textoLimpo(await linhaDaVenda.textContent());
+  for (const esperado of Object.values(CONTA_REFERENCIA)) {
+    if (!textoDaVenda.includes(esperado)) {
+      throw new Error(`painel-anunciante: a venda ${pedidoComida} não mostra "${esperado}" (mostra: ${textoDaVenda})`);
+    }
+  }
   await tirar('painel-anunciante');
 
   // 7. Caixa de saída de desenvolvimento.

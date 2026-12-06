@@ -31,24 +31,29 @@ sem depender de conta paga nem de dados reais para rodar.
 
 ## Telas
 
-Cada imagem tem versão clara e escura (o README escolhe pela preferência do seu navegador).
+Cada imagem existe nos temas **claro** e **escuro** (o README escolhe pela preferência do seu navegador) e em duas larguras: **1280 px** (desktop) e **360 px** (celular). Todas saem do mesmo script (`npm run capturas`), numa só jornada, e o script falha se uma tela mostrar uma taxa diferente da vigente naquele ponto: por isso a fila de aprovação aparece com Comida a 12% (antes do ajuste) e as telas seguintes, com 13%.
 
 ### Desktop (1280 px)
 
 <table>
 <tr>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/catalogo-comida-1280-escuro.png"><img alt="Catálogo do setor Comida com busca por título" src="docs/img/catalogo-comida-1280-claro.png"></picture><br><sub>Catálogo por setor, só anúncios aprovados</sub></td>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/aprovacoes-1280-escuro.png"><img alt="Fila de aprovação de anúncios do administrador" src="docs/img/aprovacoes-1280-claro.png"></picture><br><sub>Administrador: fila de aprovação</sub></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/anuncio-1280-escuro.png"><img alt="Página de um anúncio de comida com preço e botão Comprar" src="docs/img/anuncio-1280-claro.png"></picture><br><sub>Anúncio: pílula de setor com ícone e rótulo, preço em monoespaçada</sub></td>
 </tr>
 <tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/taxas-1280-escuro.png"><img alt="Taxa por setor em pontos-base" src="docs/img/taxas-1280-claro.png"></picture><br><sub>Taxa por setor, em pontos-base</sub></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/checkout-1280-escuro.png"><img alt="Checkout com quantidade, total e forma de pagamento" src="docs/img/checkout-1280-claro.png"></picture><br><sub>Checkout: total e forma de pagamento</sub></td>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/pagamento-simulado-1280-escuro.png"><img alt="Tela neutra de pagamento simulado com Pix fictício" src="docs/img/pagamento-simulado-1280-claro.png"></picture><br><sub>Pagamento simulado (tela neutra, sem marca real)</sub></td>
 </tr>
 <tr>
-<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/painel-anunciante-1280-escuro.png"><img alt="Painel do anunciante com vendas, taxa, líquido e pedidos recebidos" src="docs/img/painel-anunciante-1280-claro.png"></picture><br><sub>Painel do anunciante: totais por snapshot e pedidos recebidos</sub></td>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/reserva-calendario-1280-escuro.png"><img alt="Calendário de reserva com entrada, saída e total" src="docs/img/reserva-calendario-1280-claro.png"></picture><br><sub>Calendário de aluguel: entrada, saída e total</sub></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/pedidos-1280-escuro.png"><img alt="Lista de pedidos do cliente com status" src="docs/img/pedidos-1280-claro.png"></picture><br><sub>Pedidos do cliente, com status</sub></td>
 </tr>
 <tr>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/aprovacoes-1280-escuro.png"><img alt="Fila de aprovação de anúncios do administrador" src="docs/img/aprovacoes-1280-claro.png"></picture><br><sub>Administrador: fila de aprovação (antes do ajuste de taxa, Comida ainda a 12%)</sub></td>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/taxas-1280-escuro.png"><img alt="Taxa por setor em pontos-base, Comida a 13%" src="docs/img/taxas-1280-claro.png"></picture><br><sub>Taxas por setor, em pontos-base (depois do ajuste: Comida a 13%)</sub></td>
+</tr>
+<tr>
+<td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/painel-anunciante-1280-escuro.png"><img alt="Painel do anunciante com vendas, taxa, líquido e pedidos recebidos" src="docs/img/painel-anunciante-1280-claro.png"></picture><br><sub>Painel do anunciante: R$ 83,80 de venda, R$ 10,89 de taxa (13%), R$ 72,91 líquidos</sub></td>
 <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/emails-1280-escuro.png"><img alt="Caixa de saída de e-mails de desenvolvimento" src="docs/img/emails-1280-claro.png"></picture><br><sub>Caixa de saída de desenvolvimento (<code>/dev/emails</code>)</sub></td>
 </tr>
 </table>
@@ -58,11 +63,23 @@ Cada imagem tem versão clara e escura (o README escolhe pela preferência do se
 <table>
 <tr>
 <td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/catalogo-comida-360-escuro.png"><img alt="Catálogo a 360 px" src="docs/img/catalogo-comida-360-claro.png"></picture></td>
-<td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/aprovacoes-360-escuro.png"><img alt="Fila de aprovação a 360 px" src="docs/img/aprovacoes-360-claro.png"></picture></td>
+<td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/anuncio-360-escuro.png"><img alt="Anúncio a 360 px" src="docs/img/anuncio-360-claro.png"></picture></td>
+<td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/checkout-360-escuro.png"><img alt="Checkout a 360 px" src="docs/img/checkout-360-claro.png"></picture></td>
+<td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/pagamento-simulado-360-escuro.png"><img alt="Pagamento simulado a 360 px" src="docs/img/pagamento-simulado-360-claro.png"></picture></td>
+</tr>
+<tr>
 <td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/reserva-calendario-360-escuro.png"><img alt="Calendário de reserva a 360 px" src="docs/img/reserva-calendario-360-claro.png"></picture></td>
+<td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/pedidos-360-escuro.png"><img alt="Pedidos a 360 px" src="docs/img/pedidos-360-claro.png"></picture></td>
+<td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/aprovacoes-360-escuro.png"><img alt="Fila de aprovação a 360 px" src="docs/img/aprovacoes-360-claro.png"></picture></td>
+<td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/taxas-360-escuro.png"><img alt="Taxas a 360 px" src="docs/img/taxas-360-claro.png"></picture></td>
+</tr>
+<tr>
 <td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/painel-anunciante-360-escuro.png"><img alt="Painel do anunciante a 360 px" src="docs/img/painel-anunciante-360-claro.png"></picture></td>
+<td width="25%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/emails-360-escuro.png"><img alt="Caixa de e-mails a 360 px" src="docs/img/emails-360-claro.png"></picture></td>
 </tr>
 </table>
+
+O visual segue o [guia visual](docs/GUIA-VISUAL.md).
 
 ## Como rodar
 
@@ -98,6 +115,8 @@ npm run build && npm run capturas   # precisa de Chromium do Playwright e de ffm
 
 O script recria um banco próprio, percorre a jornada completa e grava em `docs/img/`: 4 passadas
 de prints (1280 e 360 px × claro e escuro) e o GIF (limite de 30 s e 5 MB, verificado pelo script).
+Em cada tela ele confere que nenhum percentual fora das taxas vigentes aparece, e que a tela de taxas
+e o painel do anunciante concordam (13% de R$ 83,80 = R$ 10,89 de taxa e R$ 72,91 líquidos).
 
 ## Como testar
 
@@ -184,6 +203,12 @@ sem faxina em rota de leitura.
 **Login de demonstração.** Escolha de perfil, sessão em cookie assinado (`httpOnly`, `SameSite=Lax`,
 HMAC-SHA256), sem senha e sem dado pessoal. Em produção o `SESSION_SECRET` é obrigatório e o valor de
 exemplo do `.env.example` é recusado.
+
+**Sistema visual.** Toda cor vem de um token CSS com par nos temas claro e escuro (contraste AA, conferido
+no [guia visual](docs/GUIA-VISUAL.md)), e os tamanhos são em `rem`. As fontes são locais (licença OFL,
+via `next/font`), sem CDN em tempo de execução. Dinheiro, taxa e datas usam fonte monoespaçada de
+algarismos tabulares, para alinhar os centavos. A pílula de setor nunca vai só com a cor: sempre com
+ícone e rótulo. Um teste e2e guarda o reflow a 257 px (360 px com zoom de 140%), sem rolagem horizontal.
 
 **Sem banco online.** Decisão deliberada para um projeto de portfólio: nada a configurar, nada a
 pagar, nenhum dado de terceiros em risco. O custo é que a demonstração pública é somente leitura e
