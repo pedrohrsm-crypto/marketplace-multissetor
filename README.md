@@ -166,6 +166,12 @@ flowchart LR
 
 Detalhe de funções, tabelas e restrições em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 
+## Competências
+
+**Principais:** Next.js · TypeScript · Webhooks · Integração de pagamentos · Modelagem de dados
+
+**Também usadas:** Segurança de APIs (HMAC) · SQLite · Testes automatizados · Playwright · GitHub Actions
+
 ## Decisões técnicas
 
 **Next.js (App Router) + TypeScript `strict`.** Telas renderizadas no servidor e mutações por
